@@ -196,7 +196,9 @@ var CLEAR={glass:1},DET=0;
 function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zoom:full,lift:por?up(.42):.085,pan:0,dim:1,who:ALL,m:want,melt:want.melt};
  if(q.mode==='job'){/* the letter stands at the left edge and the page sets the rest of its word beside it */
   var j=JOB[q.i],u=por?Math.min(H,W*.82):Math.min(H,W*.62),pad=PAD+(por?W*.024:0);t.zoom=.83*W/u;t.pan=j.x/4.55-((pad+j.k*u/2)*2/W-1)*t.zoom;t.lift=por?up(.33):.28*H/W;t.who=j.who;t.m=j.m;t.melt=j.melt}
- if(q.mode==='make'){t.zoom=full*(por?1:1.38);t.lift=por?up(.32):.15;t.m=CLEAR;t.melt=.3}
+ if(q.mode==='make'){t.zoom=full*(por?1:1.38);t.lift=por?up(.32):.15;t.m=CLEAR;t.melt=.3;
+  /* short windows: the word stands between the header and the title, smaller if it has to be */
+  if(!por){var T=make.querySelector('h2').offsetTop-22,h=.4*W/t.zoom,y=H/2-t.lift*W/2;if(y+h/2>T){if(h>T-66){h=Math.max(H*.2,T-66);t.zoom=.4*W/h}t.lift=(H/2-(T-h/2))*2/W}}}
  if(q.mode==='open'){t.m=CLEAR;t.melt=.3}
  if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(-.7,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;t.m=JOB[2].m}
  return t}
