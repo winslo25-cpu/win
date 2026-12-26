@@ -106,7 +106,7 @@ const S=[...document.querySelectorAll('[data-stretch]')];let busy=false;
 const stretch=()=>{busy=false;const H=tall();for(const e of S){const r=e.getBoundingClientRect(),max=+e.dataset.stretch||130;if(r.bottom<-50||r.top>H+50)continue;const x=Math.max(0,Math.min(1,(H-r.top)/(H*(e.classList.contains('xl')?.72:.5)))),k=1-(1-x)**2;e.style.setProperty('--w',calm?max:(66+(max-66)*k).toFixed(1))}drift()};
 addEventListener('scroll',()=>{if(!busy){busy=true;requestAnimationFrame(stretch)}},{passive:true});addEventListener('resize',stretch);stretch();
 /* passes: the names jump to their place in the scroll */
-document.querySelectorAll('.steps button').forEach((b,i)=>b.addEventListener('click',()=>{const m=$('make');window.WIN?.pass?.(i);scrollTo({top:m.offsetTop+(m.offsetHeight-tall())*[.01,.374,.62,.89][i]+1,behavior:calm?'auto':'smooth'})}));
+document.querySelectorAll('.steps button').forEach((b,i)=>b.addEventListener('click',()=>{const m=$('make');window.WIN?.pass?.(i);scrollTo({top:m.offsetTop+(m.offsetHeight-(window.WIN?.more?.()||0)-tall())*[.01,.374,.62,.89][i]+1,behavior:calm?'auto':'smooth'})}));
 /* motion: rows arrive one after another, links roll under a pointer */
 document.querySelectorAll('header nav>a,header .sub>a,.about-top nav a').forEach(a=>{const t=a.textContent;a.setAttribute('aria-label',t);a.innerHTML=`<span class="roll" aria-hidden="true"><span>${t}</span><span>${t}</span></span>`});
 if(0){const r=[...document.querySelectorAll('.kit>div')];r.forEach(e=>e.classList.add('wait2'));
@@ -156,7 +156,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href^="#"
  /* Contact in the menu goes straight to the request form */
  if(t.id==='contact'){$('ask-open').click();return}
  const y=()=>t.id==='top'?0:t.getBoundingClientRect().top+scrollY-(t.matches('section')?0:innerWidth>720?120:92),far=Math.abs(y()-scrollY)>innerHeight*2.2;
- requestAnimationFrame(()=>requestAnimationFrame(()=>{const now=far||calm;scrollTo({top:y(),behavior:now?'instant':'smooth'});if(now&&!calm)document.querySelector('main').animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});
+ if(t.id!=='top')window.WIN?.free?.();requestAnimationFrame(()=>requestAnimationFrame(()=>{const now=far||calm;scrollTo({top:y(),behavior:now?'instant':'smooth'});if(now&&!calm)document.querySelector('main').animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});
   /* pictures that load on the way can move the target a little */
   setTimeout(()=>{if(Math.abs(y()-scrollY)>3&&now)scrollTo({top:y(),behavior:'instant'})},350)}))});
 /* the four passes fade before they slide over the letters */

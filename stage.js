@@ -151,30 +151,45 @@ var JOB=[{x:-2.05,k:.5,who:[1,0,0],m:{film:1},melt:.26},{x:.42,k:.15,who:[0,1,0]
 var ALL=[1,1,1];
 /* the four passes: how far each one holds, in screens. A flick can carry the page past the first ones,
    so the scene always begins with the nearest end, shows every pass on the way for a moment and catches up */
-var AT=[1.15,2.3,3.4],HOLD=[2200,2200,2200,1800],seq=-1,since=0,go2=-1;
+var AT=[1.15,2.3,3.4],HOLD=[1900,1900,1900,2200],seq=-1,since=0,go2=-1;
 function step(x){var p=0,n=performance.now();for(var i=0;i<3;i++)p+=ss(AT[i]-.2,AT[i]+.2,x);
  if(forced||still)return p;var to=Math.round(p);
  if(go2>=0){if(to===go2||n-since>1600)go2=-1;seq=to;since=n;return p}
- if(seq<0||n-seen>400){seq=x<2.3?0:3;since=n}
+ if(seq<0||n-seen>400){seq=x<2.3?0:3;since=n;done=seq===3}
  seen=n;
  if(to!==seq&&n-since>HOLD[seq]){seq+=to>seq?1:-1;since=n}
+ if(seq===3&&n-since>HOLD[3])done=true;
  return to===seq?p:seq}
-var seen=0;
+/* the page cannot leave the passes before the last one has had its time: until then the section keeps growing
+   below the screen, where nothing moves. Once the scroll rests, what was added is taken away again */
+var seen=0,done=false,more=0,freed=0,restY=0,restAt=0;
+function grow(v){more=Math.max(0,Math.round(v));make.style.setProperty('--more',more+'px')}
+function hold(){if(forced||still)return;var n=performance.now(),b=box(make),left=b.bottom-H;
+ if(Math.abs(scrollY-restY)>1){restY=scrollY;restAt=n}
+ if(n<freed)return;
+ if(!done&&b.top<H*3&&left>1){if(left<H*4)grow(more+H*3);return}
+ if(!more)return;
+ if(b.top>H*.5){grow(0);return}
+ /* passed: the end comes close again, but never above what is on screen */
+ if(done&&left>H*.6){grow(more-Math.min(more,left-H*.5));return}
+ if(done&&n-restAt>260){var cut=Math.min(more,-b.top-(b.height-more-H)*.86);if(cut>8){
+  root.style.overflowAnchor='none';grow(more-cut);var d=make.getBoundingClientRect().bottom-b.bottom;if(Math.abs(d)>.5)scrollBy({top:d,behavior:'instant'});restY=scrollY;
+  setTimeout(function(){root.style.overflowAnchor=''},120)}}}
 /* W, I and N hold the same way: a flick past them still shows each word with its line before the passes begin.
    Three stands for the passes. Going back up they give way sooner */
 var job=-1,jobAt=0,jobSeen=0;
 function word(to){var n=performance.now();if(forced||still)return to;
  if(job<0||n-jobSeen>400){job=to<3&&job>=0?to:job<0?0:to;jobAt=n}
  jobSeen=n;
- if(to!==job&&n-jobAt>(to>job?1500:450)){job+=to>job?1:-1;jobAt=n;if(job===3&&to===3){seq=0;since=seen=n}}
+ if(to!==job&&n-jobAt>(to>job?1500:450)){job+=to>job?1:-1;jobAt=n;if(job===3&&to===3){seq=0;since=seen=n;done=false}}
  return job}
 function read(){var q={mode:'top',k:0,pass:3},a=box(jobs),b=box(make),c=box(open_),d=box(work),e=box(contact);if(!a)return q;
  if(e.top<H*.85){job=3;q.mode='contact';return q}
  if(d.top<=0){job=3;q.mode='hide';return q}
  if(c.top<=H*.35){job=3;jobSeen=performance.now();q.mode='open';q.k=cl(-c.top/(c.height-H*1.6));return q}
- if(b.top<=H*.5){if((q.i=word(3))<3){q.mode='job';return q}q.mode='make';q.pass=step(-b.top/(b.height-H)*4.6);return q}
+ if(b.top<=H*.5){if(b.bottom<H*.5&&!done){job=seq=3;jobSeen=seen=performance.now();done=true}if((q.i=word(3))<3){q.mode='job';return q}q.mode='make';q.pass=step(-b.top/(b.height-more-H)*4.6);return q}
  if(a.top<=H*.5){q.mode='job';q.i=word(Math.max(0,Math.min(2,Math.floor((H*.5-a.top)/(a.height/3)))));if(q.i>2)q.i=2;return q}
- job=-1;return q}
+ job=-1;done=false;return q}
 var S={air:0,zoom:1.1,lift:.085,pan:0,dim:1,a:1,b:1,c:1},K=0,PASS=3,mode='top',still=matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0;
 /* the last pass lands on one material and keeps it all the way into the letter */
 var CLEAR={glass:1},DET=0;
@@ -253,8 +268,8 @@ function turn(dt){if(mode!=='top')return;tw+=dt;if(tw>4.6){tw=0;ti=(ti+1)%TURN.l
 function frame(n){requestAnimationFrame(frame);var raw=(n-last)/1000||0,dt=Math.min(.05,raw);last=n;if(document.hidden||away||forced||lost)return;var gone=read().mode==='hide';if(gone!==cur.gone){cur.gone=gone;cv.style.visibility=gone?'hidden':''}if(gone)return;
  if(still){if(dirty>0){dirty--;draw(1,true)}return}
  slow=raw>.045&&raw<.4?slow+1:Math.max(0,slow-1);if(slow>25&&scale>.6){scale*=.85;slow=0;size()}
- time+=dt*pace;if(intro===9)turn(dt);draw(intro<9?Math.min(.1,raw||.016):dt)}
-window.WIN={opened:opened,pass:function(i){go2=i;since=performance.now()},beat:function(v){beat=still?0:v*v},opening:function(e){intro=e;draw(0)},direct:direct,still:function(v){if(v!==undefined){still=v;dirty=3}return still},ratio:function(){return sharp},away:function(v){away=v;last=0;dirty=3},
+ time+=dt*pace;if(intro===9)turn(dt);draw(intro<9?Math.min(.1,raw||.016):dt);hold()}
+window.WIN={opened:opened,more:function(){return more},free:function(){freed=performance.now()+1600;job=3;jobSeen=seen=performance.now();seq=3;done=true},pass:function(i){go2=i;since=performance.now()},beat:function(v){beat=still?0:v*v},opening:function(e){intro=e;draw(0)},direct:direct,still:function(v){if(v!==undefined){still=v;dirty=3}return still},ratio:function(){return sharp},away:function(v){away=v;last=0;dirty=3},
  /* render one chosen state, for stills and previews */
  pose:function(o,t,say){forced={q:{mode:'top',k:0,pass:3},o:o||{}};if(say)direct(say);kick=0;time=t||0;if(scale!==1||!cv.width){scale=1;size()}draw(1,true)}};
 size();root.classList.add('is-3d');requestAnimationFrame(frame);
