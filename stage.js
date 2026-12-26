@@ -198,7 +198,7 @@ function swing(x){return x<.5?8*x*x*x*x:1-Math.pow(2-2*x,4)/2}
 function out(x){return x>=1?1:1-Math.pow(2,-10*x)}
 /* the middle of the o at a time c */
 function run(c){var o=HEY_[4],s=WORD_[0].l+(o.r-o.l)/2;return c<1.04?mix(o.c,s,swing(cl((c-.7)/.34))):mix(s,WORD_[5].c,1-Math.pow(1-cl((c-1.04)/.62),4))}
-function opening(dt,t){if(ready&&!root.classList.contains('gate'))intro+=dt;var a=intro-1.2,shift=cv.getBoundingClientRect().top-HI.getBoundingClientRect().top,fs=Math.round(Math.min(150,W*.15));
+function opening(dt,t){if(ready)intro+=dt;var a=intro-1.2,shift=cv.getBoundingClientRect().top-HI.getBoundingClientRect().top,fs=Math.round(Math.min(150,W*.15));
  if(fs!==FS_){FS_=fs;HI.style.setProperty('--hi',fs+'px');WORD_=places(WORD);HEY_=places(HEY)}
  /* the word is measured, so its middle is the middle of WIN: mid is that point on the screen */
  ink.font='500 '+FS_+'px '+getComputedStyle(WORD).fontFamily;var m=ink.measureText('l'),cap=m.actualBoundingBoxAscent,off=((m.fontBoundingBoxAscent||cap)-(m.fontBoundingBoxDescent||0))/2,mid=shift+H/2-t.lift*W/2;
@@ -214,7 +214,7 @@ function opening(dt,t){if(ready&&!root.classList.contains('gate'))intro+=dt;var 
  if(on){HEY.style.top=WORD.style.top=(mid-off+cap/2).toFixed(1)+'px';WORD.style.transformOrigin='50% '+(FS_/2+off-cap/2).toFixed(1)+'px';
   WORD.style.transform='scale('+Math.exp(.8*k*k).toFixed(3)+')'}
  if(a>2.1)opened();if(a>2.6){intro=9;cv.style.opacity=''}}
-function opened(){if(cur.open)return;cur.open=1;root.classList.add('opened');root.classList.remove('hello');setTimeout(function(){root.classList.remove('opening','opened')},2200)}
+function opened(){if(root.classList.contains('gate')){root.classList.remove('hello');root.classList.add('asks');return}if(cur.open)return;cur.open=1;root.classList.add('opened');root.classList.remove('hello');setTimeout(function(){root.classList.remove('opening','opened')},2200)}
 function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'open',k:1,pass:3};
  /* the contact scene starts settled: it was covered by the works until now */
  var jump=(q.mode==='contact')!==(mode==='contact');mode=q.mode;
@@ -244,7 +244,7 @@ function frame(n){requestAnimationFrame(frame);var raw=(n-last)/1000||0,dt=Math.
  if(still){if(dirty>0){dirty--;draw(1,true)}return}
  slow=raw>.045&&raw<.4?slow+1:Math.max(0,slow-1);if(slow>25&&scale>.6){scale*=.85;slow=0;size()}
  time+=dt*pace;if(intro===9)turn(dt);draw(intro<9?Math.min(.1,raw||.016):dt)}
-window.WIN={pass:function(i){go2=i;since=performance.now()},beat:function(v){beat=still?0:v*v},opening:function(e){intro=e;draw(0)},direct:direct,still:function(v){if(v!==undefined){still=v;dirty=3}return still},ratio:function(){return sharp},away:function(v){away=v;last=0;dirty=3},
+window.WIN={opened:opened,pass:function(i){go2=i;since=performance.now()},beat:function(v){beat=still?0:v*v},opening:function(e){intro=e;draw(0)},direct:direct,still:function(v){if(v!==undefined){still=v;dirty=3}return still},ratio:function(){return sharp},away:function(v){away=v;last=0;dirty=3},
  /* render one chosen state, for stills and previews */
  pose:function(o,t,say){forced={q:{mode:'top',k:0,pass:3},o:o||{}};if(say)direct(say);kick=0;time=t||0;if(scale!==1||!cv.width){scale=1;size()}draw(1,true)}};
 size();root.classList.add('is-3d');requestAnimationFrame(frame);

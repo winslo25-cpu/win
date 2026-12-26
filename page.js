@@ -102,7 +102,7 @@ document.querySelectorAll('.steps button').forEach((b,i)=>b.addEventListener('cl
 document.querySelectorAll('header nav>a,header .sub>a,.about-top nav a').forEach(a=>{const t=a.textContent;a.setAttribute('aria-label',t);a.innerHTML=`<span class="roll" aria-hidden="true"><span>${t}</span><span>${t}</span></span>`});
 if(0){const r=[...document.querySelectorAll('.kit>div')];r.forEach(e=>e.classList.add('wait2'));
  const o=new IntersectionObserver(l=>l.filter(x=>x.isIntersecting).forEach((x,i)=>{o.unobserve(x.target);x.target.style.setProperty('--i',i);x.target.classList.add('up');setTimeout(()=>x.target.classList.remove('wait2','up'),1900+i*70)}),{rootMargin:'0px 0px -14% 0px'});r.forEach(e=>o.observe(e))}
-/* the Studio WIN track. It starts by itself where the browser allows sound, and with the first touch or key where it does not. It fades in and out, and rests while the page is hidden */
+/* the Studio WIN track. It starts only from a sound button. It fades in and out, and rests while the page is hidden */
 {const b=$('sound'),L=24;let x,g,an,src,buf,on=false,off=0,id=0,D;
  const show=()=>{b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'배경 음악 끄기':'배경 음악 켜기')};
  /* WIN sways a little with the music */
@@ -112,26 +112,21 @@ if(0){const r=[...document.querySelectorAll('.kit>div')];r.forEach(e=>e.classLis
   const a=await buf;if(!on)return;if(!src){src=x.createBufferSource();src.buffer=a;src.loop=true;src.loopStart=.25;src.loopEnd=.25+L;src.connect(g);src.start(0,.25)}
   const t=x.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(.8,t+1.6);cancelAnimationFrame(id);feel()};
  const rest=ms=>{if(!x)return;const t=x.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+ms/1000);clearTimeout(off);off=setTimeout(()=>x.suspend(),ms+60);cancelAnimationFrame(id);window.WIN?.beat?.(0)};
- const fail=()=>{on=false;buf=null;show()},keep=v=>{try{v===undefined?0:localStorage.setItem('sound',v)}catch{}},was=()=>{try{return localStorage.getItem('sound')}catch{}};
- const EV=['pointerup','touchend','click','keydown'],drop=()=>EV.forEach(n=>removeEventListener(n,first,true));
- b.addEventListener('click',()=>{drop();on=!on;keep(on?'on':'off');show();
+ const fail=()=>{on=false;buf=null;show()},keep=v=>{try{v===undefined?0:localStorage.setItem('sound',v)}catch{}};
+ b.addEventListener('click',()=>{on=!on;keep(on?'on':'off');show();
   /* a press on the button asks for sound, so it also plays when the phone is on silent */
   if(on){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}start().catch(fail)}else rest(600)});
  /* sound by itself, unless this visitor turned it off before */
  const auto=()=>{on=true;show();start().catch(fail)};
- function first(e){if(e.target.closest?.('#sound')||e.type==='keydown'&&/^(Escape|Tab|Shift|Control|Alt|Meta)/.test(e.key))return;
-  if(on&&x){x.resume();if(x.state==='running')drop();return}auto();x.resume();setTimeout(()=>{if(x.state==='running')drop();else{on=false;show()}},250)}
  const door=$('gate'),R_=document.documentElement;
- if(R_.classList.contains('gate')){scrollTo(0,0);const shut=[...document.body.children].filter(n=>n!==door&&!n.inert&&!/^(SCRIPT|STYLE)$/.test(n.tagName));shut.forEach(n=>n.inert=true);
-  fetch('bgm.mp3?v=4').catch(()=>{});
-  const enter=loud=>{if(door.classList.contains('go'))return;door.classList.add('go');keep(loud?'on':'off');
-   if(loud){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}auto()}
-   shut.forEach(n=>n.inert=false);setTimeout(()=>{R_.classList.remove('gate');window.OPENS?.();try{history.scrollRestoration='auto'}catch{}},260);setTimeout(()=>door.remove(),900)};
+ if(R_.classList.contains('gate')){scrollTo(0,0);if(calm)R_.classList.add('asks');fetch('bgm.mp3?v=4').catch(()=>{});
+  const enter=loud=>{if(door.classList.contains('go'))return;door.classList.add('go');removeEventListener('scroll',past);
+   if(loud!==undefined)keep(loud?'on':'off');if(loud){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}auto()}
+   const asked=R_.classList.contains('asks');R_.classList.remove('gate','asks');if(asked)window.WIN?.opened?.();try{history.scrollRestoration='auto'}catch{}setTimeout(()=>door.remove(),700)},
+   /* whoever scrolls on without choosing goes in quietly */
+   past=()=>{if(scrollY>60)enter()};
+  addEventListener('scroll',past,{passive:true});
   door.querySelector('.yes').addEventListener('click',()=>enter(true));door.querySelector('.no').addEventListener('click',()=>enter(false))}
- else if(was()!=='off'){EV.forEach(n=>addEventListener(n,first,true));
-  const go=()=>{let t;try{t=new(window.AudioContext||window.webkitAudioContext)()}catch{return}const ok=()=>{const r=t.state==='running';t.close();if(r&&!on){drop();auto()}};setTimeout(ok,120)};
-  /* the track is fetched early, so the first touch answers at once */
-  setTimeout(()=>{fetch('bgm.mp3?v=4').catch(()=>{});go()},700)}
  document.addEventListener('visibilitychange',()=>{if(!on)return;document.hidden?rest(120):start().catch(()=>{})})}
 /* one work */
 /* pictures of the works are ready before they are reached */
