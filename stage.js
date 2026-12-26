@@ -151,7 +151,7 @@ var JOB=[{x:-2.05,k:.5,who:[1,0,0],m:{film:1},melt:.26},{x:.42,k:.15,who:[0,1,0]
 var ALL=[1,1,1];
 /* the four passes: how far each one holds, in screens. A flick can carry the page past the first ones,
    so the scene always begins with the nearest end, shows every pass on the way for a moment and catches up */
-var AT=[1.15,2.3,3.4],HOLD=[1000,1300,1300,900],seq=-1,since=0,go2=-1;
+var AT=[1.15,2.3,3.4],HOLD=[1500,1500,1500,1200],seq=-1,since=0,go2=-1;
 function step(x){var p=0,n=performance.now();for(var i=0;i<3;i++)p+=ss(AT[i]-.2,AT[i]+.2,x);
  if(forced||still)return p;var to=Math.round(p);
  if(go2>=0){if(to===go2||n-since>1600)go2=-1;seq=to;since=n;return p}
@@ -160,13 +160,21 @@ function step(x){var p=0,n=performance.now();for(var i=0;i<3;i++)p+=ss(AT[i]-.2,
  if(to!==seq&&n-since>HOLD[seq]){seq+=to>seq?1:-1;since=n}
  return to===seq?p:seq}
 var seen=0;
+/* W, I and N hold the same way: a flick past them still shows each word with its line before the passes begin.
+   Three stands for the passes. Going back up they give way sooner */
+var job=-1,jobAt=0,jobSeen=0;
+function word(to){var n=performance.now();if(forced||still)return to;
+ if(job<0||n-jobSeen>400){job=to<3&&job>=0?to:job<0?0:to;jobAt=n}
+ jobSeen=n;
+ if(to!==job&&n-jobAt>(to>job?1500:450)){job+=to>job?1:-1;jobAt=n;if(job===3&&to===3){seq=0;since=seen=n}}
+ return job}
 function read(){var q={mode:'top',k:0,pass:3},a=box(jobs),b=box(make),c=box(open_),d=box(work),e=box(contact);if(!a)return q;
- if(e.top<H*.85){q.mode='contact';return q}
- if(d.top<=0){q.mode='hide';return q}
- if(c.top<=H*.35){q.mode='open';q.k=cl(-c.top/(c.height-H*1.6));return q}
- if(b.top<=H*.5){q.mode='make';q.pass=step(-b.top/(b.height-H)*4.6);return q}
- if(a.top<=H*.5){q.mode='job';q.i=Math.max(0,Math.min(2,Math.floor((H*.5-a.top)/(a.height/3))));return q}
- return q}
+ if(e.top<H*.85){job=3;q.mode='contact';return q}
+ if(d.top<=0){job=3;q.mode='hide';return q}
+ if(c.top<=H*.35){job=3;jobSeen=performance.now();q.mode='open';q.k=cl(-c.top/(c.height-H*1.6));return q}
+ if(b.top<=H*.5){if((q.i=word(3))<3){q.mode='job';return q}q.mode='make';q.pass=step(-b.top/(b.height-H)*4.6);return q}
+ if(a.top<=H*.5){q.mode='job';q.i=word(Math.max(0,Math.min(2,Math.floor((H*.5-a.top)/(a.height/3)))));if(q.i>2)q.i=2;return q}
+ job=-1;return q}
 var S={air:0,zoom:1.1,lift:.085,pan:0,dim:1,a:1,b:1,c:1},K=0,PASS=3,mode='top',still=matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0;
 /* the last pass lands on one material and keeps it all the way into the letter */
 var CLEAR={glass:1},DET=0;
@@ -178,9 +186,9 @@ function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zo
  if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(-.7,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;t.m=JOB[2].m}
  return t}
 var cur={},beat=0,rush=0,oldY=scrollY;
-/* phones: the word stands right above the contact title, up to the top bar */
-var title=contact.querySelector('h2');
-function above(){return (H/2-Math.max(66+W*.17,Math.min(.28*H,title.getBoundingClientRect().top-W*.17-34)))*2/W}
+/* phones: the word stands above the first line of the contact and travels with it, so the two never meet */
+var title=document.getElementById('does')||contact.querySelector('h2');
+function above(){var c=contact.getBoundingClientRect().top,y=title.getBoundingClientRect().top;return (H/2-(y-Math.max(W*.17+34,y-c-.28*H)))*2/W}
 /* the opening: Hello comes up whole, in one move. Its o then runs back over the word and out again,
    and Studio is drawn out from behind it. The word comes a little closer and dissolves
    into the metal, and the camera draws back until the metal is WIN */
@@ -221,7 +229,7 @@ function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'
  var t=aim(q),go=Math.abs(scrollY-oldY)/H;oldY=scrollY;if(dt)rush=Math.max(rush*Math.exp(-dt*2.5),Math.min(1,go/dt*.6));var k=snap||jump?1:1-Math.exp(-dt*(3.2+11*rush)),f=snap?1:1-Math.exp(-dt*6),s=snap||jump?1:1-Math.exp(-dt*9);
  if(forced)for(var n in forced.o)t[n]=forced.o[n];
  K=mix(K,q.mode==='open'?q.k:0,s);PASS=q.mode==='make'?(PASS===3&&q.pass<1?q.pass:mix(PASS,q.pass,s)):3;if(PASS>2.995)PASS=3;
- S.zoom=mix(S.zoom,t.zoom,k);S.lift=mix(S.lift,t.lift,k);S.pan=mix(S.pan,t.pan,k);S.dim=mix(S.dim,t.dim,k);S.a=mix(S.a,t.who[0],k);S.b=mix(S.b,t.who[1],k);S.c=mix(S.c,t.who[2],k);
+ S.zoom=mix(S.zoom,t.zoom,k);S.lift=mix(S.lift,t.lift,q.mode==='contact'?1:k);S.pan=mix(S.pan,t.pan,k);S.dim=mix(S.dim,t.dim,k);S.a=mix(S.a,t.who[0],k);S.b=mix(S.b,t.who[1],k);S.c=mix(S.c,t.who[2],k);
  /* the drop sits under the pointer and grows there, it does not fly in from the middle */var pf=snap||P.s<.03?1:1-Math.exp(-dt*20);P.sx=mix(P.sx,P.x,pf);P.sy=mix(P.sy,P.y,pf);P.s=mix(P.s,still||K>.02||q.mode==='make'?0:P.on,f);
  DET=mix(DET,q.mode==='make'||q.mode==='open'?1:0,snap?1:1-Math.exp(-dt*5));gl.uniform1f(loc.det,forced&&forced.o.det!==undefined?forced.o.det:DET);
  KEYS.forEach(function(n){now[n]=mix(now[n],t.m[n]||0,k);gl.uniform1f(loc[n],now[n])});kick=snap?0:kick*Math.exp(-dt*1.6);now.melt=mix(now.melt,t.melt+kick+beat*.16,snap?1:1-Math.exp(-dt*5));
@@ -232,6 +240,8 @@ function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'
  if(forced)return;
  var y=-box(top_).top/H;root.style.setProperty('--words',1-ss(.05,.4,y));root.classList.toggle('is-in',y>.42);
  root.style.setProperty('--first',q.mode==='open'?ss(.86,1,q.k):0);root.classList.toggle('at-first',q.mode==='open'&&q.k>.9);
+ var ji=q.mode==='job'?q.i:-1;if(ji!==cur.job){cur.job=ji;[].forEach.call(document.querySelectorAll('.job'),function(e,i){e.classList.toggle('in',i===ji)})}
+ root.classList.toggle('waits',ji>=0);
  var st=q.mode==='make'?Math.min(3,Math.round(q.pass)):-1;if(st>=0&&st!==cur.st){cur.st=st;[].forEach.call(document.querySelectorAll('.steps li'),function(e,i){e.classList.toggle('on',i===st);e.querySelector('button').setAttribute('aria-current',i===st?'step':'false')})}}
 function past(){var ab=about.getBoundingClientRect();root.classList.toggle('past',work.getBoundingClientRect().top<=60||ab.top<=60&&ab.bottom>60);
  /* a jump over the first scenes must not leave their words behind */
