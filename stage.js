@@ -61,7 +61,7 @@ void main(){
  vec3 c=vec3(0);vec2 bend=vec2(0);float rim=1.;
  if(hit){
   vec3 p=ro+rd*s,n=nor(p),v=-rd;float mt=0.;
-  /* the last pass: bands of colour, fine lines and glints lie in the surface, the light on it stays clean */
+  /* the last pass is clear glass: the light goes in, crosses the letter, leaves at the back and splits a little */
   if(det>.001){mt=det*sw;}
   bend=n.xy;rim=max(dot(n,v),0.);float fr=pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(rd,n);vec3 e=env(r);
   float ao=clamp(map(p+n*.28)/.224,0.,1.);
@@ -77,7 +77,13 @@ void main(){
   float nv=max(dot(n,v),0.),key=max(dot(n,normalize(vec3(-.45,.8,.55))),0.),gm=smoothstep(-1.5,1.5,p.y+.5*sin(p.x*1.1+t*.35));
   vec3 gc=mix(vec3(.55,1.,.05),vec3(.05,.85,.45),gm),cj=gc*(.16+.5*key*key+.95*pow(1.-nv,1.7))*(.45+.55*ao)+vec3(.9,1.,.6)*pow(1.-nv,3.5)*.8+vec3(1.)*(.55*pow(max(dot(r,normalize(vec3(-.35,.85,.5))),0.),14.)+.12*pow(max(dot(r,normalize(vec3(.9,.1,.45))),0.),10.))+e*(.05+.5*fr);
   c=cm*metal+cg*glass+cf*film+cl*fire+cj*gel;
-  if(mt>.001){float bq=ph*5.+p.x*.7+noise(p*1.6+t*.1)*2.4,fl=.5+.5*sin((p.y+.35*sin(p.x*1.3+t*.2)+.3*noise(p*1.4))*52.);vec3 ir2=mix(mix(vec3(.14,.2,1.5),vec3(1.45,.12,.8),.5+.5*sin(bq)),vec3(.2,1.05,1.1),pow(.5+.5*sin(bq*.7+2.),3.)*.8);c=mix(c,vec3(dot(c,vec3(.34)))*(.12+ir2*1.75)+ir2*ir2*.05,film*mt*.86);c*=1.-.16*mt*fl*(1.-smoothstep(.25,1.1,52.*9.1*zoom/res.x));vec3 ice=mix(vec3(.1,.28,1.),vec3(.55,.95,1.),.5+.5*sin(ph*6.+p.x));c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.62,.86,1.25),glass*mt*.75);c=c*(1.+.35*mt)+mt*((ir2*(film*.34+gel*.05)+ice*glass*.34)*(.18+.9*pow(1.-max(dot(n,v),0.),1.6))+vec3(1.)*.5*pow(max(dot(r,normalize(vec3(-.4,.8,.5))),0.),60.)+step(.988,hash(floor(p*46.)))*smoothstep(.5,.15,length(fract(p*46.)-.5))*pow(max(sin(t*2.2+40.*hash(floor(p*46.)+3.)),0.),6.)*.9);}
+  if(mt>.001){vec3 ri=refract(rd,n,.69),pb=p-n*.03;float dd=0.;for(int i=0;i<18;i++){dd=-map(pb);if(dd<.004)break;pb+=ri*max(dd,.012);}
+   vec3 nb=-nor(pb),g=vec3(0);float th=length(pb-p);
+   for(int i=0;i<3;i++){float k=1.4+.07*float(i);vec3 o=refract(ri,nb,k);if(dot(o,o)<.01)o=reflect(ri,nb);vec3 q=env(normalize(o));g[i]=q[i];}
+   float f1=pow(1.-nv,3.),f2=pow(1.-max(dot(-ri,nb),0.),3.);
+   vec3 tint=mix(vec3(.62,.86,1.2),vec3(.95,.86,1.25),.5+.5*sin(p.x*.9+p.y*.7+t*.12));
+   vec3 cw=pow(g,vec3(1.45))*tint*(1.35*exp(-th*.35))+vec3(.004,.008,.016)+e*(.12+1.2*f1)+vec3(.5,.74,1.1)*pow(1.-nv,3.6)*.85+tint*f2*.07+vec3(1.)*(.9*pow(max(dot(r,normalize(vec3(-.35,.85,.5))),0.),40.)+.25*pow(max(dot(r,normalize(vec3(.8,-.3,.5))),0.),24.));
+   c=mix(c,cw,mt*glass);}
   vec2 rp=gl_FragCoord.xy/res.y-.5*vec2(res.x/res.y,1.);c+=sw*room(rp*.9-n.xy*.45)*(glass*3.+.6*(metal+film));if(pass>2.999)c+=metal*who.y*(1.-who.x)*(1.-who.z)*(c*.45+vec3(.95,.97,1.)*.55*pow(1.-nv,2.2));
   if(pass<2.999){float f=fract(pass),id=floor(pass)+step(gl_FragCoord.x/res.x,f*1.04-.02);
    float lit=max(dot(n,normalize(vec3(-.5,.75,.6))),0.);
@@ -87,10 +93,10 @@ void main(){
   }
  }
  float gl=exp(-max(near,0.)*4.5)*(hit?0.:1.);
-vec3 halo=fire*vec3(.2,.03,.004)+gel*vec3(.55,1.,.05)*.045+film*vec3(.018,.014,.03)+(metal+glass)*vec3(.0012)+metal*who.y*(1.-who.x)*(1.-who.z)*vec3(.05,.053,.06)+det*sw*(film*vec3(.05,.022,.1)+glass*vec3(.018,.04,.085));
+vec3 halo=fire*vec3(.2,.03,.004)+gel*vec3(.55,1.,.05)*.045+film*vec3(.018,.014,.03)+(metal+glass)*vec3(.0012)+metal*who.y*(1.-who.x)*(1.-who.z)*vec3(.05,.053,.06)+det*sw*(film*vec3(.05,.022,.1)+glass*vec3(.02,.034,.06));
  float px=9.1*zoom/res.x;if(hit)c=mix(halo,c,mix(min(smoothstep(.0,.22,rim),smoothstep(0.,px*1.6,.2*rim*rim)),1.,grow));
 if(!hit){vec2 bp=gl_FragCoord.xy/res.y-.5*vec2(res.x/res.y,1.);c+=room(bp)*.08;}
- c+=gl*(fire*vec3(.2,.03,.004)+gel*vec3(.55,1.,.05)*.045+film*vec3(.018,.014,.03)+(metal+glass)*vec3(.0012)+metal*who.y*(1.-who.x)*(1.-who.z)*vec3(.05,.053,.06)+det*sw*(film*vec3(.05,.022,.1)+glass*vec3(.018,.04,.085)));
+ c+=gl*(fire*vec3(.2,.03,.004)+gel*vec3(.55,1.,.05)*.045+film*vec3(.018,.014,.03)+(metal+glass)*vec3(.0012)+metal*who.y*(1.-who.x)*(1.-who.z)*vec3(.05,.053,.06)+det*sw*(film*vec3(.05,.022,.1)+glass*vec3(.02,.034,.06)));
  c=c/(1.+c*.28);c=pow(max(c,0.),vec3(.4545))*dim;
  if(show>.001){float ra=res.x/res.y/asp;vec2 pv=(gl_FragCoord.xy/res-.5)*vec2(min(1.,ra),min(1.,1./ra));pv=(pv-bend*.42*(1.-show))*mix(.8,1.,show)+.5;
   float w=hit?smoothstep(0.,.6,show):smoothstep(.55,1.,show);c=mix(c,texture2D(pic,clamp(pv,.002,.998)).rgb,w);}
@@ -163,12 +169,12 @@ function read(){var q={mode:'top',k:0,pass:3},a=box(jobs),b=box(make),c=box(open
  return q}
 var S={air:0,zoom:1.1,lift:.085,pan:0,dim:1,a:1,b:1,c:1},K=0,PASS=3,mode='top',still=matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0;
 /* the last pass lands on one material and keeps it all the way into the letter */
-var AURORA={film:1},DET=0;
+var CLEAR={glass:1},DET=0;
 function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zoom:full,lift:por?up(.42):.085,pan:0,dim:1,who:ALL,m:want,melt:want.melt};
  if(q.mode==='job'){/* the letter stands at the left edge and the page sets the rest of its word beside it */
   var j=JOB[q.i],u=por?Math.min(H,W):Math.min(H,W*.62),pad=PAD;t.zoom=.83*W/u;t.pan=j.x/4.55-((pad+j.k*u/2)*2/W-1)*t.zoom;t.lift=por?up(.33):.28*H/W;t.who=j.who;t.m=j.m;t.melt=j.melt}
- if(q.mode==='make'){t.zoom=full*(por?1:1.38);t.lift=por?up(.32):.15;t.m=AURORA;t.melt=.3}
- if(q.mode==='open'){t.m=AURORA;t.melt=.3}
+ if(q.mode==='make'){t.zoom=full*(por?1:1.38);t.lift=por?up(.32):.15;t.m=CLEAR;t.melt=.3}
+ if(q.mode==='open'){t.m=CLEAR;t.melt=.3}
  if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(.07,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;t.m=JOB[2].m}
  return t}
 var cur={},beat=0,rush=0,oldY=scrollY;
