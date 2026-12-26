@@ -61,9 +61,8 @@ void main(){
  vec3 c=vec3(0);vec2 bend=vec2(0);float rim=1.;
  if(hit){
   vec3 p=ro+rd*s,n=nor(p),v=-rd;float mt=0.;
-  /* the last pass: fine grooves run over the surface and catch the light one by one */
-  if(det>.001){mt=det*sw;if(mt>.001){float wv=noise(p*1.1+vec3(0.,t*.12,0.))*5.,fd=1.-smoothstep(.12,.5,45.*9.1*zoom/res.x*.5);
-   n=normalize(n+mt*fd*(.55+.45*noise(p*2.+t*.1))*vec3(.022*cos(p.x*34.+wv),.06*cos(p.y*45.+wv*1.4+p.x*6.),0.));}}
+  /* the last pass: bands of colour, fine lines and glints lie in the surface, the light on it stays clean */
+  if(det>.001){mt=det*sw;}
   bend=n.xy;rim=max(dot(n,v),0.);float fr=pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(rd,n);vec3 e=env(r);
   float ao=clamp(map(p+n*.28)/.224,0.,1.);
   vec3 cm=e*1.15*(.35+.65*ao)+.004;
@@ -78,7 +77,7 @@ void main(){
   float nv=max(dot(n,v),0.),key=max(dot(n,normalize(vec3(-.45,.8,.55))),0.),gm=smoothstep(-1.5,1.5,p.y+.5*sin(p.x*1.1+t*.35));
   vec3 gc=mix(vec3(.55,1.,.05),vec3(.05,.85,.45),gm),cj=gc*(.16+.5*key*key+.95*pow(1.-nv,1.7))*(.45+.55*ao)+vec3(.9,1.,.6)*pow(1.-nv,3.5)*.8+vec3(1.)*(.55*pow(max(dot(r,normalize(vec3(-.35,.85,.5))),0.),14.)+.12*pow(max(dot(r,normalize(vec3(.9,.1,.45))),0.),10.))+e*(.05+.5*fr);
   c=cm*metal+cg*glass+cf*film+cl*fire+cj*gel;
-  if(mt>.001){vec3 ir2=spec(ph*.9+p.x*.12+noise(p*1.6+t*.1)*.35);vec3 ice=mix(vec3(.1,.28,1.),vec3(.55,.95,1.),.5+.5*sin(ph*6.+p.x));c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.62,.86,1.25),glass*mt*.75);c=c*(1.+.35*mt)+mt*((ir2*(film*.34+gel*.05)+ice*glass*.34)*(.18+.9*pow(1.-max(dot(n,v),0.),1.6))+vec3(1.)*.5*pow(max(dot(r,normalize(vec3(-.4,.8,.5))),0.),60.)+step(.985,hash(floor(p*46.)))*pow(max(sin(t*2.2+40.*hash(floor(p*46.)+3.)),0.),6.)*.9);}
+  if(mt>.001){float bq=ph*5.+p.x*.7+noise(p*1.6+t*.1)*2.4,fl=.5+.5*sin((p.y+.35*sin(p.x*1.3+t*.2)+.3*noise(p*1.4))*52.);vec3 ir2=mix(mix(vec3(.14,.2,1.5),vec3(1.45,.12,.8),.5+.5*sin(bq)),vec3(.2,1.05,1.1),pow(.5+.5*sin(bq*.7+2.),3.)*.8);c=mix(c,vec3(dot(c,vec3(.34)))*(.12+ir2*1.75)+ir2*ir2*.05,film*mt*.86);c*=1.-.16*mt*fl*(1.-smoothstep(.25,1.1,52.*9.1*zoom/res.x));vec3 ice=mix(vec3(.1,.28,1.),vec3(.55,.95,1.),.5+.5*sin(ph*6.+p.x));c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.62,.86,1.25),glass*mt*.75);c=c*(1.+.35*mt)+mt*((ir2*(film*.34+gel*.05)+ice*glass*.34)*(.18+.9*pow(1.-max(dot(n,v),0.),1.6))+vec3(1.)*.5*pow(max(dot(r,normalize(vec3(-.4,.8,.5))),0.),60.)+step(.988,hash(floor(p*46.)))*smoothstep(.5,.15,length(fract(p*46.)-.5))*pow(max(sin(t*2.2+40.*hash(floor(p*46.)+3.)),0.),6.)*.9);}
   vec2 rp=gl_FragCoord.xy/res.y-.5*vec2(res.x/res.y,1.);c+=sw*room(rp*.9-n.xy*.45)*(glass*3.+.6*(metal+film));if(pass>2.999)c+=metal*who.y*(1.-who.x)*(1.-who.z)*(c*.45+vec3(.95,.97,1.)*.55*pow(1.-nv,2.2));
   if(pass<2.999){float f=fract(pass),id=floor(pass)+step(gl_FragCoord.x/res.x,f*1.04-.02);
    float lit=max(dot(n,normalize(vec3(-.5,.75,.6))),0.);
