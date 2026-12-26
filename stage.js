@@ -53,11 +53,11 @@ void main(){
  float sw=pass>2.999?1.:step(2.,floor(pass))*step(gl_FragCoord.x/res.x,fract(pass)*1.04-.02);/* where the last pass has already been */
  vec2 uv=(gl_FragCoord.xy*2.-res)/res.x*zoom;uv.y-=lift*zoom;uv.x+=pan;
  vec3 ro=vec3(0,0,9.),rd=normalize(vec3(uv*4.55,-9.));
- vec2 o=vec2(m.x*.045,-m.y*.05)+vec2(sin(t*.35)*.12,cos(t*.28)*.04);
+ vec2 o=vec2(clamp(m.x,-4.5,4.5)*.045,-clamp(m.y,-3.,3.)*.05)+vec2(sin(t*.35)*.12,cos(t*.28)*.04);
  mat3 ry=mat3(cos(o.x),0.,-sin(o.x),0.,1.,0.,sin(o.x),0.,cos(o.x)),rx=mat3(1.,0.,0.,0.,cos(o.y),sin(o.y),0.,-sin(o.y),cos(o.y));
  ro=ry*rx*ro;rd=ry*rx*rd;vec3 md=ry*rx*normalize(vec3(m.xy,-9.));mc=ro+md*((.35-ro.z)/md.z);
  float s=mix(7.3,6.,grow),d=0.,near=9.;bool hit=false;
- for(int i=0;i<64;i++){vec3 p=ro+rd*s;d=map(p);near=min(near,d);if(d<.0016){hit=true;break;}s+=d;if(s>11.2)break;}
+ for(int i=0;i<72;i++){vec3 p=ro+rd*s;d=map(p);near=min(near,d);if(d<.0016){hit=true;break;}s+=d;if(s>12.6)break;}
  vec3 c=vec3(0);vec2 bend=vec2(0);float rim=1.;
  if(hit){
   vec3 p=ro+rd*s,n=nor(p),v=-rd;float mt=0.;
@@ -175,7 +175,7 @@ function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zo
   var j=JOB[q.i],u=por?Math.min(H,W):Math.min(H,W*.62),pad=PAD;t.zoom=.83*W/u;t.pan=j.x/4.55-((pad+j.k*u/2)*2/W-1)*t.zoom;t.lift=por?up(.33):.28*H/W;t.who=j.who;t.m=j.m;t.melt=j.melt}
  if(q.mode==='make'){t.zoom=full*(por?1:1.38);t.lift=por?up(.32):.15;t.m=CLEAR;t.melt=.3}
  if(q.mode==='open'){t.m=CLEAR;t.melt=.3}
- if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(.07,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;t.m=JOB[2].m}
+ if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(-.7,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;t.m=JOB[2].m}
  return t}
 var cur={},beat=0,rush=0,oldY=scrollY;
 /* phones: the word stands right above the contact title, up to the top bar */
@@ -198,7 +198,7 @@ function swing(x){return x<.5?8*x*x*x*x:1-Math.pow(2-2*x,4)/2}
 function out(x){return x>=1?1:1-Math.pow(2,-10*x)}
 /* the middle of the o at a time c */
 function run(c){var o=HEY_[4],s=WORD_[0].l+(o.r-o.l)/2;return c<1.04?mix(o.c,s,swing(cl((c-.7)/.34))):mix(s,WORD_[5].c,1-Math.pow(1-cl((c-1.04)/.62),4))}
-function opening(dt,t){if(ready)intro+=dt;var a=intro-1.2,shift=cv.getBoundingClientRect().top-HI.getBoundingClientRect().top,fs=Math.round(Math.min(150,W*.15));
+function opening(dt,t){if(ready&&!root.classList.contains('gate'))intro+=dt;var a=intro-1.2,shift=cv.getBoundingClientRect().top-HI.getBoundingClientRect().top,fs=Math.round(Math.min(150,W*.15));
  if(fs!==FS_){FS_=fs;HI.style.setProperty('--hi',fs+'px');WORD_=places(WORD);HEY_=places(HEY)}
  /* the word is measured, so its middle is the middle of WIN: mid is that point on the screen */
  ink.font='500 '+FS_+'px '+getComputedStyle(WORD).fontFamily;var m=ink.measureText('l'),cap=m.actualBoundingBoxAscent,off=((m.fontBoundingBoxAscent||cap)-(m.fontBoundingBoxDescent||0))/2,mid=shift+H/2-t.lift*W/2;

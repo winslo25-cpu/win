@@ -121,7 +121,14 @@ if(0){const r=[...document.querySelectorAll('.kit>div')];r.forEach(e=>e.classLis
  const auto=()=>{on=true;show();start().catch(fail)};
  function first(e){if(e.target.closest?.('#sound')||e.type==='keydown'&&/^(Escape|Tab|Shift|Control|Alt|Meta)/.test(e.key))return;
   if(on&&x){x.resume();if(x.state==='running')drop();return}auto();x.resume();setTimeout(()=>{if(x.state==='running')drop();else{on=false;show()}},250)}
- if(was()!=='off'){EV.forEach(n=>addEventListener(n,first,true));
+ const door=$('gate'),R_=document.documentElement;
+ if(R_.classList.contains('gate')){scrollTo(0,0);const shut=[...document.body.children].filter(n=>n!==door&&!n.inert&&!/^(SCRIPT|STYLE)$/.test(n.tagName));shut.forEach(n=>n.inert=true);
+  fetch('bgm.mp3?v=4').catch(()=>{});
+  const enter=loud=>{if(door.classList.contains('go'))return;door.classList.add('go');keep(loud?'on':'off');
+   if(loud){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}auto()}
+   shut.forEach(n=>n.inert=false);setTimeout(()=>{R_.classList.remove('gate');window.OPENS?.();try{history.scrollRestoration='auto'}catch{}},260);setTimeout(()=>door.remove(),900)};
+  door.querySelector('.yes').addEventListener('click',()=>enter(true));door.querySelector('.no').addEventListener('click',()=>enter(false))}
+ else if(was()!=='off'){EV.forEach(n=>addEventListener(n,first,true));
   const go=()=>{let t;try{t=new(window.AudioContext||window.webkitAudioContext)()}catch{return}const ok=()=>{const r=t.state==='running';t.close();if(r&&!on){drop();auto()}};setTimeout(ok,120)};
   /* the track is fetched early, so the first touch answers at once */
   setTimeout(()=>{fetch('bgm.mp3?v=4').catch(()=>{});go()},700)}
