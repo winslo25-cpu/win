@@ -151,7 +151,7 @@ var JOB=[{x:-2.05,k:.5,who:[1,0,0],m:{film:1},melt:.26},{x:.42,k:.15,who:[0,1,0]
 var ALL=[1,1,1];
 /* the four passes: how far each one holds, in screens. A flick can carry the page past the first ones,
    so the scene always begins with the nearest end, shows every pass on the way for a moment and catches up */
-var AT=[1.15,2.3,3.4],HOLD=[1500,1500,1500,1200],seq=-1,since=0,go2=-1;
+var AT=[1.15,2.3,3.4],HOLD=[2200,2200,2200,1800],seq=-1,since=0,go2=-1;
 function step(x){var p=0,n=performance.now();for(var i=0;i<3;i++)p+=ss(AT[i]-.2,AT[i]+.2,x);
  if(forced||still)return p;var to=Math.round(p);
  if(go2>=0){if(to===go2||n-since>1600)go2=-1;seq=to;since=n;return p}
