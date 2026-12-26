@@ -87,8 +87,9 @@ $('row').innerHTML=['xmas-7','eobuba-0','shincine-5','csi-0','hanjeon-0','byul-8
  document.querySelectorAll('[data-loop]').forEach(v=>{seen(v,()=>{v.preload='auto'},()=>{},'150% 0px');seen(v,()=>{on.add(v);go(v)},()=>{on.delete(v);v.pause()},'20% 0px')})}
 /* index with a preview beside the pointer */
 document.querySelectorAll('#index [data-who]').forEach(d=>{const c=d.dataset.who.replace(/&amp;/g,'&').split('|');
- d.innerHTML=WORKS.filter(w=>w.client?c.includes(w.client):!d.dataset.who).map(w=>`<a href="#${w.id}" data-work="${w.id}"><b lang="en">${w.name}</b><span>${w.client||w.kind}</span></a>`).join('');if(!d.children.length)d.closest('.grp').firstElementChild.disabled=true});
-document.querySelectorAll('#index .grp>button').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-expanded')!=='true';document.querySelectorAll('#index .grp>button').forEach(x=>{const o=x===b&&on;x.setAttribute('aria-expanded',o);x.nextElementSibling.inert=!o})}));
+ d.innerHTML=WORKS.filter(w=>w.client?c.includes(w.client):!d.dataset.who).map(w=>`<a href="#${w.id}" data-work="${w.id}"><b lang="en">${w.name}</b><span>${w.client||w.kind}</span></a>`).join('');const g=d.closest('.grp'),b=g.firstElementChild,o=g.querySelector('.orgs').cloneNode(true);b.dataset.n=d.children.length;o.classList.add('in');d.prepend(o)});
+{const m=matchMedia('(max-width:720px)'),f=()=>document.querySelectorAll('#index .grp>button').forEach(b=>{b.disabled=b.dataset.n==='0'&&!m.matches;if(b.disabled){b.setAttribute('aria-expanded','false');b.nextElementSibling.inert=true}});f();m.addEventListener('change',f)}
+document.querySelectorAll('#index .grp>button').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-expanded')!=='true';document.querySelectorAll('#index .grp>button').forEach(x=>{if(x!==b&&innerWidth<=720)return;const o=x===b&&on;x.setAttribute('aria-expanded',o);x.nextElementSibling.inert=!o})}));
 const peek=$('peek'),pim=peek.firstElementChild;let px=0,py=0,tx=0,ty=0,run=false;
 const move=()=>{px+=(tx-px)*(calm?1:.4);py+=(ty-py)*(calm?1:.4);peek.style.transform=`translate(${px}px,${py}px)`;if(peek.classList.contains('on'))requestAnimationFrame(move);else run=false};
 let pw=192,ph=108;const place=(x,y)=>{tx=x+18+pw>innerWidth-16?x-18-pw:x+18;ty=y-ph-14<76?y+22:y-ph-14};

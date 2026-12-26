@@ -180,7 +180,7 @@ var S={air:0,zoom:1.1,lift:.085,pan:0,dim:1,a:1,b:1,c:1},K=0,PASS=3,mode='top',s
 var CLEAR={glass:1},DET=0;
 function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zoom:full,lift:por?up(.42):.085,pan:0,dim:1,who:ALL,m:want,melt:want.melt};
  if(q.mode==='job'){/* the letter stands at the left edge and the page sets the rest of its word beside it */
-  var j=JOB[q.i],u=por?Math.min(H,W):Math.min(H,W*.62),pad=PAD;t.zoom=.83*W/u;t.pan=j.x/4.55-((pad+j.k*u/2)*2/W-1)*t.zoom;t.lift=por?up(.33):.28*H/W;t.who=j.who;t.m=j.m;t.melt=j.melt}
+  var j=JOB[q.i],u=por?Math.min(H,W*.82):Math.min(H,W*.62),pad=PAD+(por?W*.024:0);t.zoom=.83*W/u;t.pan=j.x/4.55-((pad+j.k*u/2)*2/W-1)*t.zoom;t.lift=por?up(.33):.28*H/W;t.who=j.who;t.m=j.m;t.melt=j.melt}
  if(q.mode==='make'){t.zoom=full*(por?1:1.38);t.lift=por?up(.32):.15;t.m=CLEAR;t.melt=.3}
  if(q.mode==='open'){t.m=CLEAR;t.melt=.3}
  if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(-.7,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;t.m=JOB[2].m}
@@ -188,7 +188,7 @@ function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zo
 var cur={},beat=0,rush=0,oldY=scrollY;
 /* phones: the word stands above the first line of the contact and travels with it, so the two never meet */
 var title=document.getElementById('does')||contact.querySelector('h2');
-function above(){var c=contact.getBoundingClientRect().top,y=title.getBoundingClientRect().top;return (H/2-(y-Math.max(W*.17+34,y-c-.28*H)))*2/W}
+function above(){var y=title.getBoundingClientRect().top;return (H/2-(y-W*.19-46))*2/W}
 /* the opening: Hello comes up whole, in one move. Its o then runs back over the word and out again,
    and Studio is drawn out from behind it. The word comes a little closer and dissolves
    into the metal, and the camera draws back until the metal is WIN */
