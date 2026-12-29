@@ -7,7 +7,7 @@
 var cv=document.getElementById('stage'),root=document.documentElement,gl=cv.getContext('webgl',{antialias:false,powerPreference:'high-performance'});
 function flat(){root.classList.remove('is-3d');root.classList.add('no-3d')}
 if(!gl){flat();return}
-var FS=`precision highp float;uniform vec2 res;uniform float t,metal,glass,film,fire,gel,rough,melt,zoom,lift,air,grow,show,dim,asp,pan,pass,det;uniform vec3 who;uniform vec3 m;vec3 mc;uniform sampler2D pic;
+var FS=`precision highp float;uniform vec2 res;uniform float t,metal,glass,film,fire,gel,rough,melt,zoom,lift,air,grow,show,dim,asp,pan,pass,det,sun;uniform vec3 who;uniform vec3 m;vec3 mc;uniform sampler2D pic;
 float cap(vec3 p,vec2 a,vec2 b,float r){vec2 q=p.xy-a,d=b-a;float h=clamp(dot(q,d)/dot(d,d),0.,1.);vec2 e=q-d*h;return length(vec3(e,p.z*mix(.82,1.7,grow)))-r;}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float hash(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -34,7 +34,7 @@ float map(vec3 p){
 vec3 nor(vec3 p){vec2 e=vec2(.0025,-.0025);return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));}
 float box(vec3 d,vec3 c,vec3 u,vec2 s,float f){float k=dot(d,c);if(k<=0.)return 0.;vec3 v=cross(c,u);vec2 q=abs(vec2(dot(d,v),dot(d,u))/k)-s;return smoothstep(f,-f,max(q.x,q.y));}
 vec3 env(vec3 d){
- float a=t*.12;d.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*d.xz;
+ float a=sun;d.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*d.xz;
  vec3 c=vec3(.004)+vec3(.16,.17,.19)*pow(smoothstep(-.05,.75,d.y),2.)+vec3(.09,.092,.1)*pow(smoothstep(.1,-.8,d.y),1.5);c+=vec3(.55,.57,.62)*pow(max(dot(d,normalize(vec3(-.55,.5,.75))),0.),9.);
  c+=vec3(1.5)*box(d,normalize(vec3(.1,1.,.35)),vec3(1,0,0),vec2(.95,.22),.09);
  c+=vec3(1.15,1.18,1.25)*box(d,normalize(vec3(-1.,.25,.55)),vec3(0,1,0),vec2(.12,1.1),.05);
@@ -109,7 +109,7 @@ function build(){pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'a
 if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(pr));return false}
 gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'p');var at=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
-['res','t','m','metal','glass','film','fire','gel','rough','melt','zoom','lift','air','grow','show','dim','asp','pic','pan','pass','det','who'].forEach(function(n){loc[n]=gl.getUniformLocation(pr,n)});
+['res','t','m','metal','glass','film','fire','gel','rough','melt','zoom','lift','air','grow','show','dim','asp','pic','pan','pass','det','sun','who'].forEach(function(n){loc[n]=gl.getUniformLocation(pr,n)});
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));return true}
 if(!build()){flat();return}
 /* a phone takes the graphics memory back now and then: wait for it and draw on, the plain page only if it never returns */
@@ -193,6 +193,10 @@ function read(){var q={mode:'top',k:0,pass:3},a=box(jobs),b=box(make),c=box(open
 var S={air:0,zoom:1.1,lift:.085,pan:0,dim:1,a:1,b:1,c:1},K=0,PASS=3,mode='top',still=matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0;
 /* the last pass lands on one material and keeps it all the way into the letter */
 var CLEAR={glass:1},DET=0;
+/* the lights circle the word. On the clear glass they stay near the angle where they cross it as bright bands,
+   in the last pass and in the contact alike. They get there while the word is still a wire and a plain form */
+var SUN=0;
+function sun(dt,glass,snap){if(!glass){SUN+=dt*.12;return}var d=2.25+.14*Math.sin(time*.3)-SUN;d-=6.2832*Math.round(d/6.2832);SUN+=d*(snap?1:1-Math.exp(-dt*1.6))}
 function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zoom:full,lift:por?up(.42):.085,pan:0,dim:1,who:ALL,m:want,melt:want.melt};
  if(q.mode==='job'){/* the letter stands at the left edge and the page sets the rest of its word beside it */
   var j=JOB[q.i],u=por?Math.min(H,W*.82):Math.min(H,W*.62),pad=PAD+(por?W*.024:0);t.zoom=.83*W/u;t.pan=j.x/4.55-((pad+j.k*u/2)*2/W-1)*t.zoom;t.lift=por?up(.33):.28*H/W;t.who=j.who;t.m=j.m;t.melt=j.melt}
@@ -200,7 +204,7 @@ function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zo
   /* short windows: the word stands between the header and the title, smaller if it has to be */
   if(!por){var T=make.querySelector('h2').offsetTop-22,h=.4*W/t.zoom,y=H/2-t.lift*W/2;if(y+h/2>T){if(h>T-66){h=Math.max(H*.2,T-66);t.zoom=.4*W/h}t.lift=(H/2-(T-h/2))*2/W}}}
  if(q.mode==='open'){t.m=CLEAR;t.melt=.3}
- if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(-.7,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;t.m=JOB[2].m}
+ if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(-.7,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;/* the same clear glass and light the last pass ends on */t.m=CLEAR;t.melt=.3}
  return t}
 var cur={},beat=0,rush=0,oldY=scrollY;
 /* phones: the word stands above the first line of the contact and travels with it, so the two never meet */
@@ -248,11 +252,12 @@ function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'
  K=mix(K,q.mode==='open'?q.k:0,s);PASS=q.mode==='make'?(PASS===3&&q.pass<1?q.pass:mix(PASS,q.pass,s)):3;if(PASS>2.995)PASS=3;
  S.zoom=mix(S.zoom,t.zoom,k);S.lift=mix(S.lift,t.lift,q.mode==='contact'?1:k);S.pan=mix(S.pan,t.pan,k);S.dim=mix(S.dim,t.dim,k);S.a=mix(S.a,t.who[0],k);S.b=mix(S.b,t.who[1],k);S.c=mix(S.c,t.who[2],k);
  /* the drop sits under the pointer and grows there, it does not fly in from the middle */var pf=snap||P.s<.03?1:1-Math.exp(-dt*20);P.sx=mix(P.sx,P.x,pf);P.sy=mix(P.sy,P.y,pf);P.s=mix(P.s,still||K>.02||q.mode==='make'?0:P.on,f);
- DET=mix(DET,q.mode==='make'||q.mode==='open'?1:0,snap?1:1-Math.exp(-dt*5));gl.uniform1f(loc.det,forced&&forced.o.det!==undefined?forced.o.det:DET);
+ DET=mix(DET,q.mode==='make'||q.mode==='open'||q.mode==='contact'?1:0,snap||jump?1:1-Math.exp(-dt*5));gl.uniform1f(loc.det,forced&&forced.o.det!==undefined?forced.o.det:DET);
+ sun(dt,q.mode==='contact'||q.mode==='open'||q.mode==='make',snap||jump);gl.uniform1f(loc.sun,forced?forced.o.sun!==undefined?forced.o.sun:time*.12:SUN);
  KEYS.forEach(function(n){now[n]=mix(now[n],t.m[n]||0,k);gl.uniform1f(loc[n],now[n])});kick=snap?0:kick*Math.exp(-dt*1.6);now.melt=mix(now.melt,t.melt+kick+beat*.16,snap?1:1-Math.exp(-dt*5));
  if(!forced&&intro<9){if(q.mode==='top'&&scrollY<H*.2)opening(dt,t);else{intro=9;cv.style.opacity='';opened()}}
  var g=forced&&forced.o.grow!==undefined?forced.o.grow:ss(0,.72,K),as=W/H,z=mix(S.zoom,Math.min(S.zoom*.72,3/(4.55/as)),forced&&forced.o.zoom?0:g),lift=S.lift*(1-g);
- gl.uniform2f(loc.res,cv.width,cv.height);gl.uniform1f(loc.t,time);gl.uniform1f(loc.melt,mix(now.melt,Math.max(now.melt,.3),g));gl.uniform1f(loc.zoom,z);gl.uniform1f(loc.lift,lift);S.air=mix(S.air,q.mode==='top'?1:q.mode==='job'?.7:q.mode==='make'?.55:0,snap||jump?1:1-Math.exp(-dt*1.6));gl.uniform1f(loc.air,S.air);gl.uniform1f(loc.grow,g);gl.uniform1f(loc.show,picOk?ss(.42,1,K):0);gl.uniform1f(loc.dim,S.dim);gl.uniform1f(loc.pan,S.pan);gl.uniform1f(loc.pass,forced&&forced.o.pass!==undefined?forced.o.pass:PASS);gl.uniform3f(loc.who,S.a,S.b,S.c);
+ gl.uniform2f(loc.res,cv.width,cv.height);gl.uniform1f(loc.t,time);gl.uniform1f(loc.melt,mix(now.melt,Math.max(now.melt,.3),g));gl.uniform1f(loc.zoom,z);gl.uniform1f(loc.lift,lift);S.air=mix(S.air,q.mode==='top'?1:q.mode==='job'?.7:q.mode==='make'||q.mode==='contact'?.55:0,snap||jump?1:1-Math.exp(-dt*1.6));gl.uniform1f(loc.air,S.air);gl.uniform1f(loc.grow,g);gl.uniform1f(loc.show,picOk?ss(.42,1,K):0);gl.uniform1f(loc.dim,S.dim);gl.uniform1f(loc.pan,S.pan);gl.uniform1f(loc.pass,forced&&forced.o.pass!==undefined?forced.o.pass:PASS);gl.uniform3f(loc.who,S.a,S.b,S.c);
  gl.uniform3f(loc.m,(P.sx*z+S.pan)*4.55,(P.sy*H/W-lift)*z*4.55,P.s);gl.drawArrays(gl.TRIANGLES,0,3);painted=true;
  if(forced)return;
  var y=-box(top_).top/H;root.style.setProperty('--words',1-ss(.05,.4,y));root.classList.toggle('is-in',y>.42);
