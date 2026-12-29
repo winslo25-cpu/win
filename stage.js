@@ -7,7 +7,7 @@
 var cv=document.getElementById('stage'),root=document.documentElement,gl=cv.getContext('webgl',{antialias:false,powerPreference:'high-performance'});
 function flat(){root.classList.remove('is-3d');root.classList.add('no-3d')}
 if(!gl){flat();return}
-var FS=`precision highp float;uniform vec2 res;uniform float t,metal,glass,film,fire,gel,rough,melt,zoom,lift,air,grow,show,dim,asp,pan,pass,det,sun;uniform vec3 who;uniform vec3 m;vec3 mc;uniform sampler2D pic;
+var FS=`precision highp float;uniform vec2 res;uniform float t,metal,glass,film,fire,gel,rough,melt,zoom,lift,air,grow,show,dim,asp,pan,pass,det,sun,hue,tone;uniform vec3 who;uniform vec3 m;vec3 mc;uniform sampler2D pic;
 float cap(vec3 p,vec2 a,vec2 b,float r){vec2 q=p.xy-a,d=b-a;float h=clamp(dot(q,d)/dot(d,d),0.,1.);vec2 e=q-d*h;return length(vec3(e,p.z*mix(.82,1.7,grow)))-r;}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float hash(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -42,11 +42,16 @@ vec3 env(vec3 d){
  c+=vec3(.42)*box(d,normalize(vec3(.4,-1.,.2)),vec3(1,0,0),vec2(.7,.1),.12);
  c+=vec3(.7)*box(d,normalize(vec3(.3,.15,-1.)),vec3(0,1,0),vec2(.5,.08),.06);
  return c;}
+/* the colours of the light on the first screen: ice, violet, warm pearl, green, teal and round again. tone 0 is the ice of the last pass */
+vec3 ink(float x){x=fract(x)*5.;vec3 c=vec3(0.);float w;
+ w=max(1.-min(x,5.-x),0.);c+=vec3(.5,.74,1.1)*w*w*(3.-2.*w);w=max(1.-abs(x-1.),0.);c+=vec3(.66,.42,1.3)*w*w*(3.-2.*w);w=max(1.-abs(x-2.),0.);c+=vec3(1.2,.78,.48)*w*w*(3.-2.*w);w=max(1.-abs(x-3.),0.);c+=vec3(.5,1.15,.3)*w*w*(3.-2.*w);w=max(1.-abs(x-4.),0.);c+=vec3(.16,1.02,.95)*w*w*(3.-2.*w);
+ return c;}
+vec3 dye(float x){return mix(vec3(1.),ink(x)/vec3(.5,.74,1.1),tone);}
 /* low light in the room: a cool key from the upper left and a warm counter light, in the colours of the material */
 vec3 room(vec2 p){p.x/=min(1.,res.x/res.y*1.5);
  float w=noise(vec3(p*1.5+vec2(t*.035,-t*.02),t*.05)),q=noise(vec3(p*3.2-vec2(t*.05,0.),t*.07+7.));
  float A=exp(-4.6*dot(p-vec2(-.38,.24),p-vec2(-.38,.24)))*(.1+1.5*w*w),B=exp(-5.5*dot(p-vec2(.4,-.06),p-vec2(.4,-.06)))*(.08+2.2*(1.-w)*q);
- vec3 a=metal*vec3(.3,.37,.55)+glass*vec3(.14,.25,.66)+film*vec3(.32,.15,.78)+gel*vec3(.05,.5,.36),b=metal*vec3(.4,.27,.2)+glass*vec3(.2,.38,.6)+film*vec3(.78,.16,.42)+gel*vec3(.42,.6,.06);
+ vec3 y=dye(hue+p.x*.4);vec3 a=metal*vec3(.3,.37,.55)+glass*vec3(.14,.25,.66)*y+film*vec3(.32,.15,.78)+gel*vec3(.05,.5,.36),b=metal*vec3(.4,.27,.2)+glass*vec3(.2,.38,.6)*y+film*vec3(.78,.16,.42)+gel*vec3(.42,.6,.06);
  return (a*A+b*B)*.105*air;}
 vec3 spec(float x){return .5+.5*cos(6.2832*(x+vec3(0.,.33,.67)));}
 void main(){
@@ -81,8 +86,8 @@ void main(){
    vec3 nb=-nor(pb),g=vec3(0);float th=length(pb-p);
    for(int i=0;i<3;i++){float k=1.4+.07*float(i);vec3 o=refract(ri,nb,k);if(dot(o,o)<.01)o=reflect(ri,nb);vec3 q=env(normalize(o));g[i]=q[i];}
    float f1=pow(1.-nv,3.),f2=pow(1.-max(dot(-ri,nb),0.),3.);
-   vec3 tint=mix(vec3(.62,.86,1.2),vec3(.95,.86,1.25),.5+.5*sin(p.x*.9+p.y*.7+t*.12));
-   vec3 cw=pow(g,vec3(1.45))*tint*(1.35*exp(-th*.35))+vec3(.004,.008,.016)+e*(.12+1.2*f1)+vec3(.5,.74,1.1)*pow(1.-nv,3.6)*.85+tint*f2*.07+vec3(1.)*(.9*pow(max(dot(r,normalize(vec3(-.35,.85,.5))),0.),40.)+.25*pow(max(dot(r,normalize(vec3(.8,-.3,.5))),0.),24.));
+   vec3 tint=mix(vec3(.62,.86,1.2),vec3(.95,.86,1.25),.5+.5*sin(p.x*.9+p.y*.7+t*.12));vec3 dq=dye(hue+p.x*.05+p.y*.03);tint*=mix(vec3(1.),dq,.75);
+   vec3 cw=pow(g,vec3(1.45))*tint*(1.35*exp(-th*.35))+vec3(.004,.008,.016)+e*(.12+1.2*f1)+vec3(.5,.74,1.1)*dq*(pow(1.-nv,3.6)*.85+tone*(.025+.34*pow(1.-nv,1.8)))+tint*f2*.07+vec3(1.)*(.9*pow(max(dot(r,normalize(vec3(-.35,.85,.5))),0.),40.)+.25*pow(max(dot(r,normalize(vec3(.8,-.3,.5))),0.),24.));
    c=mix(c,cw,mt*glass);}
   vec2 rp=gl_FragCoord.xy/res.y-.5*vec2(res.x/res.y,1.);c+=sw*room(rp*.9-n.xy*.45)*(glass*3.+.6*(metal+film));if(pass>2.999)c+=metal*who.y*(1.-who.x)*(1.-who.z)*(c*.45+vec3(.95,.97,1.)*.55*pow(1.-nv,2.2));
   if(pass<2.999){float f=fract(pass),id=floor(pass)+step(gl_FragCoord.x/res.x,f*1.04-.02);
@@ -93,10 +98,10 @@ void main(){
   }
  }
  float gl=exp(-max(near,0.)*4.5)*(hit?0.:1.);
-vec3 halo=fire*vec3(.2,.03,.004)+gel*vec3(.55,1.,.05)*.045+film*vec3(.018,.014,.03)+(metal+glass)*vec3(.0012)+metal*who.y*(1.-who.x)*(1.-who.z)*vec3(.05,.053,.06)+det*sw*(film*vec3(.05,.022,.1)+glass*vec3(.02,.034,.06));
+vec3 halo=fire*vec3(.2,.03,.004)+gel*vec3(.55,1.,.05)*.045+film*vec3(.018,.014,.03)+(metal+glass)*vec3(.0012)+metal*who.y*(1.-who.x)*(1.-who.z)*vec3(.05,.053,.06)+det*sw*(film*vec3(.05,.022,.1)+glass*vec3(.02,.034,.06)*dye(hue+uv.x*.23));
  float px=9.1*zoom/res.x;if(hit)c=mix(halo,c,mix(min(smoothstep(.0,.22,rim),smoothstep(0.,px*1.6,.2*rim*rim)),1.,grow));
 if(!hit){vec2 bp=gl_FragCoord.xy/res.y-.5*vec2(res.x/res.y,1.);c+=room(bp)*.08;}
- c+=gl*(fire*vec3(.2,.03,.004)+gel*vec3(.55,1.,.05)*.045+film*vec3(.018,.014,.03)+(metal+glass)*vec3(.0012)+metal*who.y*(1.-who.x)*(1.-who.z)*vec3(.05,.053,.06)+det*sw*(film*vec3(.05,.022,.1)+glass*vec3(.02,.034,.06)));
+ c+=gl*(fire*vec3(.2,.03,.004)+gel*vec3(.55,1.,.05)*.045+film*vec3(.018,.014,.03)+(metal+glass)*vec3(.0012)+metal*who.y*(1.-who.x)*(1.-who.z)*vec3(.05,.053,.06)+det*sw*(film*vec3(.05,.022,.1)+glass*vec3(.02,.034,.06)*dye(hue+uv.x*.23)));
  c=c/(1.+c*.28);c=pow(max(c,0.),vec3(.4545))*dim;
  if(show>.001){float ra=res.x/res.y/asp;vec2 pv=(gl_FragCoord.xy/res-.5)*vec2(min(1.,ra),min(1.,1./ra));pv=(pv-bend*.42*(1.-show))*mix(.8,1.,show)+.5;
   float w=hit?smoothstep(0.,.6,show):smoothstep(.55,1.,show);c=mix(c,texture2D(pic,clamp(pv,.002,.998)).rgb,w);}
@@ -109,7 +114,7 @@ function build(){pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'a
 if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(pr));return false}
 gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'p');var at=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
-['res','t','m','metal','glass','film','fire','gel','rough','melt','zoom','lift','air','grow','show','dim','asp','pic','pan','pass','det','sun','who'].forEach(function(n){loc[n]=gl.getUniformLocation(pr,n)});
+['res','t','m','metal','glass','film','fire','gel','rough','melt','zoom','lift','air','grow','show','dim','asp','pic','pan','pass','det','sun','hue','tone','who'].forEach(function(n){loc[n]=gl.getUniformLocation(pr,n)});
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));return true}
 if(!build()){flat();return}
 /* a phone takes the graphics memory back now and then: wait for it and draw on, the plain page only if it never returns */
@@ -177,10 +182,10 @@ function read(){var q={mode:'top',k:0,pass:3},a=box(jobs),b=box(make),c=box(open
  job=-1;return q}
 var S={air:0,zoom:1.1,lift:.085,pan:0,dim:1,a:1,b:1,c:1},K=0,PASS=3,mode='top',still=matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0;
 /* the last pass lands on one material and keeps it all the way into the letter */
-var CLEAR={glass:1},DET=0;
+var CLEAR={glass:1},DET=1;
 /* the lights circle the word. On the clear glass they stay near the angle where they cross it as bright bands,
    in the last pass and in the contact alike. They get there while the word is still a wire and a plain form */
-var SUN=0;
+var SUN=2.25,TONE=1;
 function sun(dt,glass,snap){if(!glass){SUN+=dt*.12;return}var d=2.25+.14*Math.sin(time*.3)-SUN;d-=6.2832*Math.round(d/6.2832);SUN+=d*(snap?1:1-Math.exp(-dt*1.6))}
 function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zoom:full,lift:por?up(.42):.085,pan:0,dim:1,who:ALL,m:want,melt:want.melt};
  if(q.mode==='job'){/* the letter stands at the left edge and the page sets the rest of its word beside it */
@@ -200,7 +205,7 @@ function above(){var y=title.getBoundingClientRect().top;return (H/2-(y-W*.19-46
    into the metal, and the camera draws back until the metal is WIN */
 var intro=root.classList.contains('hello')&&!still&&scrollY<10?0:9,HI=document.getElementById('hi'),greet=intro<9,
  HEY=HI.children[0],WORD=HI.children[1],ink=document.createElement('canvas').getContext('2d'),FS_=0,HEY_,WORD_,ready=false;
-if(greet){now.film=0;now.metal=1;want.film=0;want.metal=1}
+now.film=want.film=0;now.glass=want.glass=1;
 /* it waits for the typeface, a second and a half at the most */
 function go_(){ready=true;FS_=0}
 if(document.fonts&&document.fonts.load)document.fonts.load('500 40px Anybody','Hello').then(go_,go_);else go_();setTimeout(go_,1500);
@@ -237,8 +242,8 @@ function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'
  K=mix(K,q.mode==='open'?q.k:0,s);PASS=q.mode==='make'?(PASS===3&&q.pass<1?q.pass:mix(PASS,q.pass,s)):3;if(PASS>2.995)PASS=3;
  S.zoom=mix(S.zoom,t.zoom,k);S.lift=mix(S.lift,t.lift,q.mode==='contact'?1:k);S.pan=mix(S.pan,t.pan,k);S.dim=mix(S.dim,t.dim,k);S.a=mix(S.a,t.who[0],k);S.b=mix(S.b,t.who[1],k);S.c=mix(S.c,t.who[2],k);
  /* the drop sits under the pointer and grows there, it does not fly in from the middle */var pf=snap||P.s<.03?1:1-Math.exp(-dt*20);P.sx=mix(P.sx,P.x,pf);P.sy=mix(P.sy,P.y,pf);P.s=mix(P.s,still||K>.02||q.mode==='make'?0:P.on,f);
- DET=mix(DET,q.mode==='make'||q.mode==='open'||q.mode==='contact'?1:0,snap||jump?1:1-Math.exp(-dt*5));gl.uniform1f(loc.det,forced&&forced.o.det!==undefined?forced.o.det:DET);
- sun(dt,q.mode==='contact'||q.mode==='open'||q.mode==='make',snap||jump);gl.uniform1f(loc.sun,forced?forced.o.sun!==undefined?forced.o.sun:time*.12:SUN);
+ DET=mix(DET,q.mode==='job'?0:1,snap||jump?1:1-Math.exp(-dt*5));TONE=mix(TONE,q.mode==='top'?1:0,snap||jump?1:1-Math.exp(-dt*3));gl.uniform1f(loc.tone,forced&&forced.o.tone!==undefined?forced.o.tone:TONE);gl.uniform1f(loc.hue,forced&&forced.o.hue!==undefined?forced.o.hue:time/26);gl.uniform1f(loc.det,forced&&forced.o.det!==undefined?forced.o.det:DET);
+ sun(dt,q.mode!=='job',snap||jump);gl.uniform1f(loc.sun,forced?forced.o.sun!==undefined?forced.o.sun:time*.12:SUN);
  KEYS.forEach(function(n){now[n]=mix(now[n],t.m[n]||0,k);gl.uniform1f(loc[n],now[n])});kick=snap?0:kick*Math.exp(-dt*1.6);now.melt=mix(now.melt,t.melt+kick+beat*.16,snap?1:1-Math.exp(-dt*5));
  if(!forced&&intro<9){if(q.mode==='top'&&scrollY<H*.2)opening(dt,t);else{intro=9;cv.style.opacity='';opened()}}
  var g=forced&&forced.o.grow!==undefined?forced.o.grow:ss(0,.72,K),as=W/H,z=mix(S.zoom,Math.min(S.zoom*.72,3/(4.55/as)),forced&&forced.o.zoom?0:g),lift=S.lift*(1-g);
@@ -254,13 +259,10 @@ function past(){var ab=about.getBoundingClientRect();root.classList.toggle('past
  /* a jump over the first scenes must not leave their words behind */
  if(work.getBoundingClientRect().top<=0){root.style.setProperty('--words',0);root.classList.add('is-in')}}
 addEventListener('scroll',function(){dirty=3;if(intro<9&&scrollY>H*.2){intro=9;cv.style.opacity='';opened()}if(work)past()},{passive:true});
-/* the word changes material by itself while the first screen is open */
-var TURN=['film','glass','gel','chrome'],ti=greet?3:0,tw=0;
-function turn(dt){if(mode!=='top')return;tw+=dt;if(tw>4.6){tw=0;ti=(ti+1)%TURN.length;mood(TURN[ti])}}
 function frame(n){requestAnimationFrame(frame);var raw=(n-last)/1000||0,dt=Math.min(.05,raw);last=n;if(document.hidden||away||forced||lost)return;var gone=read().mode==='hide';if(gone!==cur.gone){cur.gone=gone;cv.style.visibility=gone?'hidden':''}if(gone)return;
  if(still){if(dirty>0){dirty--;draw(1,true)}return}
  slow=raw>.045&&raw<.4?slow+1:Math.max(0,slow-1);if(slow>25&&scale>.6){scale*=.85;slow=0;size()}
- time+=dt*pace;if(intro===9)turn(dt);draw(intro<9?Math.min(.1,raw||.016):dt)}
+ time+=dt*pace;draw(intro<9?Math.min(.1,raw||.016):dt)}
 window.WIN={opened:opened,free:function(){job=3;jobSeen=seen=performance.now();seq=3},pass:function(i){go2=i;job=3;jobSeen=since=performance.now()},beat:function(v){beat=still?0:v*v},opening:function(e){intro=e;draw(0)},direct:direct,still:function(v){if(v!==undefined){still=v;dirty=3}return still},ratio:function(){return sharp},away:function(v){away=v;last=0;dirty=3},
  /* render one chosen state, for stills and previews */
  pose:function(o,t,say){forced={q:{mode:'top',k:0,pass:3},o:o||{}};if(say)direct(say);kick=0;time=t||0;if(scale!==1||!cv.width){scale=1;size()}draw(1,true)}};
