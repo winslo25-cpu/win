@@ -90,7 +90,7 @@ void main(){
    vec3 cw=pow(g,vec3(1.45))*tint*(1.35*exp(-th*.35))+vec3(.004,.008,.016)+e*(.12+1.2*f1)+vec3(.5,.74,1.1)*dq*(pow(1.-nv,3.6)*.85+tone*(.025+.34*pow(1.-nv,1.8)))+tint*f2*.07+vec3(1.)*(.9*pow(max(dot(r,normalize(vec3(-.35,.85,.5))),0.),40.)+.25*pow(max(dot(r,normalize(vec3(.8,-.3,.5))),0.),24.));
    c=mix(c,cw,mt*glass);}
   vec2 rp=gl_FragCoord.xy/res.y-.5*vec2(res.x/res.y,1.);c+=sw*room(rp*.9-n.xy*.45)*(glass*3.+.6*(metal+film));if(pass>2.999)c+=metal*who.y*(1.-who.x)*(1.-who.z)*(c*.45+vec3(.95,.97,1.)*.55*pow(1.-nv,2.2));
-  if(pass<2.999){float f=fract(pass),id=floor(pass)+step(gl_FragCoord.x/res.x,f*1.04-.02);
+  if(pass<2.999){float f=fract(pass),id=floor(pass)+step(gl_FragCoord.x/res.x,f*1.04-.02);if(id>.5&&id<1.5)id=2.;/* three passes: the wire goes straight to the light */
    float lit=max(dot(n,normalize(vec3(-.5,.75,.6))),0.);
    if(id<.5){float px=res.x/(zoom*9.1),a=abs(fract(p.y*7.)-.5)/7.,b=abs(fract(p.x*7.)-.5)/7.,l=(1.-smoothstep(.0,1.6,a*px/max(length(vec2(n.x,n.z)),.2)))+(1.-smoothstep(0.,1.6,b*px/max(length(n.yz),.2)));c=vec3(.42)*min(l,1.)+.9*pow(fr,1.1);}
    else if(id<1.5)c=vec3(.13,.135,.15)*(.1+.9*lit*lit)*(.3+.7*ao)+vec3(.34,.36,.42)*pow(1.-nv,2.6)*(.35+.65*key)+vec3(.3)*pow(max(dot(r,normalize(vec3(-.35,.85,.5))),0.),7.);
@@ -154,16 +154,13 @@ function box(e){return e?e.getBoundingClientRect():null}
 /* W, I and N stand for the three fields; each gets its own centre and material */
 var JOB=[{x:-2.05,k:.5,who:[1,0,0],m:{film:1},melt:.26},{x:.42,k:.15,who:[0,1,0],m:{metal:1},melt:.34},{x:2.4,k:.41,who:[0,0,1],m:{gel:1},melt:.3}];
 var ALL=[1,1,1];
-/* the four passes: how far each one holds, in screens. A flick can carry the page past the first ones,
-   so the scene always begins with the nearest end, shows every pass on the way for a moment and catches up */
-var AT=[1.15,2.3,3.4],HOLD=[420,420,420,420],seq=-1,since=0,go2=-1;
-function step(x){var p=0,n=performance.now();for(var i=0;i<3;i++)p+=ss(AT[i]-.2,AT[i]+.2,x);
- if(forced||still)return p;var to=Math.round(p);
- if(go2>=0){if(to===go2||n-since>1600)go2=-1;seq=to;since=n;return p}
- if(seq<0||n-seen>400){seq=x<2.3?0:3;since=n}
- seen=n;
- if(to!==seq&&n-since>HOLD[seq]){seq+=to>seq?1:-1;since=n}
- return to===seq?p:seq}
+/* the three passes, 0 to 2, play by themselves in one scene: about two seconds, and nothing waits for them.
+   Coming back up the word is already finished. A press on a name holds that pass */
+var seq=0,since=0,go2=-1;
+function step(){var n=performance.now(),t;if(forced||still)return 2;
+ if(mode!=='make'&&n-seen>400){seq=0;since=n;go2=-1}seen=n;
+ if(go2>=0)return go2;if(seq===2)return 2;
+ t=(n-since)/1000;if(t>1.9)seq=2;return ss(.5,1.05,t)+ss(1.2,1.75,t)}
 var seen=0;
 /* W, I and N hold the same way: a flick past them still shows each word with its line before the passes begin.
    Three stands for the passes. Going back up they give way sooner */
@@ -173,14 +170,14 @@ function word(to){var n=performance.now();if(forced||still)return to;
  jobSeen=n;
  if(to!==job&&n-jobAt>(to>job?420:300)){job+=to>job?1:-1;jobAt=n;if(job===3&&to===3){seq=0;since=seen=n}}
  return job}
-function read(){var q={mode:'top',k:0,pass:3},a=box(jobs),b=box(make),c=box(open_),d=box(work),e=box(contact);if(!a)return q;
+function read(){var q={mode:'top',k:0,pass:2},a=box(jobs),b=box(make),c=box(open_),d=box(work),e=box(contact);if(!a)return q;
  if(e.top<H*.85){job=3;q.mode='contact';return q}
  if(d.top<=0){job=3;q.mode='hide';return q}
- if(c.top<=H*.35){job=3;jobSeen=performance.now();q.mode='open';q.k=cl(-c.top/(c.height-H*1.6));return q}
- if(b.top<=H*.5){if(b.bottom<H*.5){job=seq=3;jobSeen=seen=performance.now()}if((q.i=word(3))<3){q.mode='job';return q}q.mode='make';q.pass=step(-b.top/(b.height-H)*4.6);return q}
+ if(c.top<=H*.35){job=3;seq=2;go2=-1;seen=performance.now();jobSeen=performance.now();q.mode='open';q.k=cl(-c.top/(c.height-H*1.6));return q}
+ if(b.top<=H*.5){if(b.bottom<H*.5){job=3;seq=2;jobSeen=seen=performance.now()}if((q.i=word(3))<3){q.mode='job';return q}q.mode='make';q.pass=step();return q}
  if(a.top<=H*.5){q.mode='job';q.i=word(Math.max(0,Math.min(2,Math.floor((H*.5-a.top)/(a.height/3)))));if(q.i>2)q.i=2;return q}
  job=-1;return q}
-var S={air:0,zoom:1.1,lift:.085,pan:0,dim:1,a:1,b:1,c:1},K=0,PASS=3,mode='top',still=matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0;
+var S={air:0,zoom:1.1,lift:.085,pan:0,dim:1,a:1,b:1,c:1},K=0,PASS=2,mode='top',still=matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0;
 /* the last pass lands on one material and keeps it all the way into the letter */
 var CLEAR={glass:1},DET=1;
 /* the lights circle the word. On the clear glass they stay near the angle where they cross it as bright bands,
@@ -234,12 +231,12 @@ function opening(dt,t){if(ready)intro+=dt;var a=intro-1.2,shift=cv.getBoundingCl
   WORD.style.transform='scale('+Math.exp(.8*k*k).toFixed(3)+')'}
  if(a>2.1)opened();if(a>2.6){intro=9;cv.style.opacity=''}}
 function opened(){if(root.classList.contains('gate')){root.classList.remove('hello');root.classList.add('asks');return}if(cur.open)return;cur.open=1;root.classList.add('opened');root.classList.remove('hello');setTimeout(function(){root.classList.remove('opening','opened')},2200)}
-function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'open',k:1,pass:3};
+function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'open',k:1,pass:2};
  /* the contact scene starts settled: it was covered by the works until now */
  var jump=(q.mode==='contact')!==(mode==='contact');mode=q.mode;
  var t=aim(q),go=Math.abs(scrollY-oldY)/H;oldY=scrollY;if(dt)rush=Math.max(rush*Math.exp(-dt*2.5),Math.min(1,go/dt*.6));var k=snap||jump?1:1-Math.exp(-dt*(3.2+11*rush)),f=snap?1:1-Math.exp(-dt*6),s=snap||jump?1:1-Math.exp(-dt*9);
  if(forced)for(var n in forced.o)t[n]=forced.o[n];
- K=mix(K,q.mode==='open'?q.k:0,s);PASS=q.mode==='make'?(PASS===3&&q.pass<1?q.pass:mix(PASS,q.pass,s)):3;if(PASS>2.995)PASS=3;
+ K=mix(K,q.mode==='open'?q.k:0,s);PASS=q.mode==='make'?(PASS===2&&q.pass<1&&go2<0?q.pass:mix(PASS,q.pass,s)):2;if(PASS>1.995)PASS=2;
  S.zoom=mix(S.zoom,t.zoom,k);S.lift=mix(S.lift,t.lift,q.mode==='contact'?1:k);S.pan=mix(S.pan,t.pan,k);S.dim=mix(S.dim,t.dim,k);S.a=mix(S.a,t.who[0],k);S.b=mix(S.b,t.who[1],k);S.c=mix(S.c,t.who[2],k);
  /* the drop sits under the pointer and grows there, it does not fly in from the middle */var pf=snap||P.s<.03?1:1-Math.exp(-dt*20);P.sx=mix(P.sx,P.x,pf);P.sy=mix(P.sy,P.y,pf);P.s=mix(P.s,still||K>.02||q.mode==='make'?0:P.on,f);
  DET=mix(DET,q.mode==='job'?0:1,snap||jump?1:1-Math.exp(-dt*5));TONE=mix(TONE,q.mode==='top'?1:0,snap||jump?1:1-Math.exp(-dt*3));gl.uniform1f(loc.tone,forced&&forced.o.tone!==undefined?forced.o.tone:TONE);gl.uniform1f(loc.hue,forced&&forced.o.hue!==undefined?forced.o.hue:time/26);gl.uniform1f(loc.det,forced&&forced.o.det!==undefined?forced.o.det:DET);
@@ -247,7 +244,7 @@ function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'
  KEYS.forEach(function(n){now[n]=mix(now[n],t.m[n]||0,k);gl.uniform1f(loc[n],now[n])});kick=snap?0:kick*Math.exp(-dt*1.6);now.melt=mix(now.melt,t.melt+kick+beat*.16,snap?1:1-Math.exp(-dt*5));
  if(!forced&&intro<9){if(q.mode==='top'&&scrollY<H*.2)opening(dt,t);else{intro=9;cv.style.opacity='';opened()}}
  var g=forced&&forced.o.grow!==undefined?forced.o.grow:ss(0,.72,K),as=W/H,z=mix(S.zoom,Math.min(S.zoom*.72,3/(4.55/as)),forced&&forced.o.zoom?0:g),lift=S.lift*(1-g);
- gl.uniform2f(loc.res,cv.width,cv.height);gl.uniform1f(loc.t,time);gl.uniform1f(loc.melt,mix(now.melt,Math.max(now.melt,.3),g));gl.uniform1f(loc.zoom,z);gl.uniform1f(loc.lift,lift);S.air=mix(S.air,q.mode==='top'?1:q.mode==='job'?.7:q.mode==='make'||q.mode==='contact'?.55:0,snap||jump?1:1-Math.exp(-dt*1.6));gl.uniform1f(loc.air,S.air);gl.uniform1f(loc.grow,g);gl.uniform1f(loc.show,picOk?ss(.42,1,K):0);gl.uniform1f(loc.dim,S.dim);gl.uniform1f(loc.pan,S.pan);gl.uniform1f(loc.pass,forced&&forced.o.pass!==undefined?forced.o.pass:PASS);gl.uniform3f(loc.who,S.a,S.b,S.c);
+ gl.uniform2f(loc.res,cv.width,cv.height);gl.uniform1f(loc.t,time);gl.uniform1f(loc.melt,mix(now.melt,Math.max(now.melt,.3),g));gl.uniform1f(loc.zoom,z);gl.uniform1f(loc.lift,lift);S.air=mix(S.air,q.mode==='top'?1:q.mode==='job'?.7:q.mode==='make'||q.mode==='contact'?.55:0,snap||jump?1:1-Math.exp(-dt*1.6));gl.uniform1f(loc.air,S.air);gl.uniform1f(loc.grow,g);gl.uniform1f(loc.show,picOk?ss(.42,1,K):0);gl.uniform1f(loc.dim,S.dim);gl.uniform1f(loc.pan,S.pan);gl.uniform1f(loc.pass,forced&&forced.o.pass!==undefined?forced.o.pass:PASS<1?PASS:PASS+1);gl.uniform3f(loc.who,S.a,S.b,S.c);
  gl.uniform3f(loc.m,(P.sx*z+S.pan)*4.55,(P.sy*H/W-lift)*z*4.55,P.s);gl.drawArrays(gl.TRIANGLES,0,3);painted=true;
  if(forced)return;
  var y=-box(top_).top/H;root.style.setProperty('--words',1-ss(.05,.4,y));root.classList.toggle('is-in',y>.42);
@@ -256,7 +253,7 @@ function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'
  root.classList.toggle('waits',ji>=0);
  /* the words of the passes come back only once the letters have drawn together again */
  root.classList.toggle('swell',K>.1);
- var st=q.mode==='make'?Math.min(3,Math.round(q.pass)):-1;if(st>=0&&st!==cur.st){cur.st=st;[].forEach.call(document.querySelectorAll('.steps li'),function(e,i){e.classList.toggle('on',i===st);e.querySelector('button').setAttribute('aria-current',i===st?'step':'false')})}}
+ var st=q.mode==='make'?(go2>=0?10+go2:Math.min(2,Math.floor(q.pass+.6))):-1;if(st>=0&&st!==cur.st){cur.st=st;[].forEach.call(document.querySelectorAll('.trio li'),function(e,i){e.classList.toggle('on',st>9?i===st-10:i<=st);e.querySelector('button').setAttribute('aria-pressed',st>9&&i===st-10?'true':'false')})}}
 function past(){var ab=about.getBoundingClientRect();root.classList.toggle('past',work.getBoundingClientRect().top<=60||ab.top<=60&&ab.bottom>60);
  /* a jump over the first scenes must not leave their words behind */
  if(work.getBoundingClientRect().top<=0){root.style.setProperty('--words',0);root.classList.add('is-in')}}
@@ -265,8 +262,8 @@ function frame(n){requestAnimationFrame(frame);var raw=(n-last)/1000||0,dt=Math.
  if(still){if(dirty>0){dirty--;draw(1,true)}return}
  slow=raw>.045&&raw<.4?slow+1:Math.max(0,slow-1);if(slow>25&&scale>.6){scale*=.85;slow=0;size()}
  time+=dt*pace;draw(intro<9?Math.min(.1,raw||.016):dt)}
-window.WIN={opened:opened,free:function(){job=3;jobSeen=seen=performance.now();seq=3},pass:function(i){go2=i;job=3;jobSeen=since=performance.now()},beat:function(v){beat=still?0:v*v},opening:function(e){intro=e;draw(0)},direct:direct,still:function(v){if(v!==undefined){still=v;dirty=3}return still},ratio:function(){return sharp},away:function(v){away=v;last=0;dirty=3},
+window.WIN={opened:opened,free:function(){job=3;jobSeen=seen=performance.now();seq=2},pass:function(i){go2=go2===i?-1:i;seq=2;job=3;jobSeen=seen=performance.now()},beat:function(v){beat=still?0:v*v},opening:function(e){intro=e;draw(0)},direct:direct,still:function(v){if(v!==undefined){still=v;dirty=3}return still},ratio:function(){return sharp},away:function(v){away=v;last=0;dirty=3},
  /* render one chosen state, for stills and previews */
- pose:function(o,t,say){forced={q:{mode:'top',k:0,pass:3},o:o||{}};if(say)direct(say);kick=0;time=t||0;if(scale!==1||!cv.width){scale=1;size()}draw(1,true)}};
+ pose:function(o,t,say){forced={q:{mode:'top',k:0,pass:2},o:o||{}};if(say)direct(say);kick=0;time=t||0;if(scale!==1||!cv.width){scale=1;size()}draw(1,true)}};
 size();root.classList.add('is-3d');requestAnimationFrame(frame);
 })();

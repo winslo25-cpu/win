@@ -126,7 +126,7 @@ const S=[...document.querySelectorAll('[data-stretch]')];let busy=false;
 const stretch=()=>{busy=false;const H=tall();for(const e of S){const r=e.getBoundingClientRect(),max=+e.dataset.stretch||130;if(r.bottom<-50||r.top>H+50)continue;const x=Math.max(0,Math.min(1,(H-r.top)/(H*(e.classList.contains('xl')?.72:.5)))),k=1-(1-x)**2;e.style.setProperty('--w',calm?max:(66+(max-66)*k).toFixed(1))}drift()};
 addEventListener('scroll',()=>{if(!busy){busy=true;requestAnimationFrame(stretch)}},{passive:true});addEventListener('resize',stretch);stretch();
 /* passes: the names jump to their place in the scroll */
-document.querySelectorAll('.steps button').forEach((b,i)=>b.addEventListener('click',()=>{const m=$('make');window.WIN?.pass?.(i);window.SCENES&&!calm?SCENES.go(4+i):scrollTo({top:m.offsetTop+(m.offsetHeight-tall())*[.01,.374,.62,.89][i]+1,behavior:'auto'})}));
+document.querySelectorAll('.trio button').forEach((b,i)=>b.addEventListener('click',()=>window.WIN?.pass?.(i)));
 /* motion: rows arrive one after another, links roll under a pointer */
 document.querySelectorAll('header nav>a,header .sub>a,.about-top nav a').forEach(a=>{const t=a.textContent;a.setAttribute('aria-label',t);a.innerHTML=`<span class="roll" aria-hidden="true"><span>${t}</span><span>${t}</span></span>`});
 if(0){const r=[...document.querySelectorAll('.kit>div')];r.forEach(e=>e.classList.add('wait2'));
@@ -180,8 +180,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href^="#"
   /* pictures that load on the way can move the target a little */
   setTimeout(()=>{if(Math.abs(y()-scrollY)>3&&now)scrollTo({top:y(),behavior:'instant'})},350)}))});
 /* scenes: one swipe, one turn of the wheel or one key press is one scene, however hard it is */
-{const R=document.documentElement,m=$('make'),J_=$('jobs'),end=$('open'),NAMES=['WIN','Wonder','Information','Narrative','Form','Volume','Light','Material'];
- const stops=()=>{const H=tall(),y=e=>Math.round(e.getBoundingClientRect().top+scrollY),j=y(J_),jh=J_.offsetHeight/3,k=y(m),L=m.offsetHeight-H;return[0,...[0,1,2].map(i=>j-H*.5+(i+.5)*jh),...[.1,.374,.62,.87].map(f=>k+L*f),y(end)+H*.86].map(Math.round)};
+{const R=document.documentElement,m=$('make'),J_=$('jobs'),end=$('open'),NAMES=['WIN','Wonder','Information','Narrative','Three passes'];
+ const stops=()=>{const H=tall(),y=e=>Math.round(e.getBoundingClientRect().top+scrollY),j=y(J_),jh=J_.offsetHeight/3,k=y(m),L=m.offsetHeight-H;return[0,...[0,1,2].map(i=>j-H*.5+(i+.5)*jh),k+L*.5,y(end)+H*.86].map(Math.round)};
  const free=()=>calm||!R.classList.contains('is-3d')||R.classList.contains('menu')||R.classList.contains('gate')||!$('detail').hidden||!!document.querySelector('dialog[open]');
  let id=0,goal=-1,at=0;const stop=()=>{cancelAnimationFrame(id);id=0;goal=-1};
  const go=i=>{const S=stops();i=Math.max(0,Math.min(S.length-1,i));const a=scrollY,d=S[i]-a,t0=performance.now(),T=520;stop();goal=i;at=t0;
@@ -213,8 +213,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href^="#"
  const set=()=>{clearTimeout(q);q=setTimeout(()=>{if(held||goal>=0||free())return;const S=stops(),i=near();if(scrollY<S.at(-1)-2&&Math.abs(S[i]-scrollY)>6)go(i)},220)};addEventListener('scroll',set,{passive:true});
  /* where we are: eight short lines at the edge */
  const nav=document.createElement('div');nav.id='scenes';nav.setAttribute('role','group');nav.setAttribute('aria-label','장면');nav.innerHTML=NAMES.map((n,i)=>`<button type="button" lang="en" aria-label="${n}"><i></i></button>`).join('');document.querySelector('main').append(nav);
- [...nav.children].forEach((b,i)=>b.addEventListener('click',()=>{if(i>3)window.WIN?.pass?.(i-4);go(i)}));let was=-2;
- const mark=()=>{const S=stops(),E=S.at(-1),i=scrollY>=E-tall()*.5?-1:Math.min(7,goal>=0?goal:near());if(i===was)return;was=i;nav.classList.toggle('on',i>=0);[...nav.children].forEach((b,k)=>{b.classList.toggle('now',k===i);b.setAttribute('aria-current',k===i?'step':'false')})};addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);mark();
+ [...nav.children].forEach((b,i)=>b.addEventListener('click',()=>{go(i)}));let was=-2;
+ const mark=()=>{const S=stops(),E=S.at(-1),i=scrollY>=E-tall()*.5?-1:Math.min(4,goal>=0?goal:near());if(i===was)return;was=i;nav.classList.toggle('on',i>=0);[...nav.children].forEach((b,k)=>{b.classList.toggle('now',k===i);b.setAttribute('aria-current',k===i?'step':'false')})};addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);mark();
  window.SCENES={go,stop,stops}}
 /* the four passes fade before they slide over the letters */
 {const m=$('make'),p=m.querySelector('.pin');const f=()=>{const r=m.getBoundingClientRect(),H=tall(),d3=document.documentElement.classList.contains('is-3d'),o=d3?Math.max(0,Math.min(1,1-((H-r.bottom)/H-(innerWidth<=720?.06:0))/(innerWidth<=720?.2:.14),1.25-(innerWidth<=720?Math.max(0,r.top):0)/(H*.34))):1;p.style.opacity=d3?o:'';p.classList.toggle('here',o>0)};addEventListener('scroll',f,{passive:true});addEventListener('resize',f);f()}
@@ -363,3 +363,10 @@ const SHOT=(()=>{const FL=4761.5,W=.535,CX=360,CY=640,KF=[0,8,16,24,32,40,48,56,
  window.FLOW=paint;size();paint(5000);document.fonts?.load('500 40px Anybody').then(()=>{if(!on)paint(5000)}).catch(()=>{});
  S.forEach(s=>new ResizeObserver(()=>{size();if(!on)paint(5000)}).observe(s.c));
  S.forEach(s=>s.c.parentNode&&0);const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,seen=(el,a,b)=>new IntersectionObserver(v=>v.at(-1).isIntersecting?a():b()).observe(el);seen(S[0].c,()=>{if(on||calm)return;on=true;t0=performance.now();id=requestAnimationFrame(run)},()=>{on=false;cancelAnimationFrame(id)})}
+
+{const own=document.querySelector('meta[name=build]')?.content;let at=0,busy=false;
+ const look=async()=>{if(!own||busy||document.hidden||Date.now()-at<2e4)return;busy=true;at=Date.now();
+  try{const r=await fetch('build.txt?'+at,{cache:'no-store'}),v=r.ok?(await r.text()).trim():'';
+   let done='';try{done=sessionStorage.getItem('build')}catch{done=v}
+   if(/^[0-9a-f]{8}$/.test(v)&&v!==own&&done!==v&&document.getElementById('detail').hidden&&!document.querySelector('dialog[open]')){try{sessionStorage.setItem('build',v);const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u)}catch{}}}catch{}busy=false};
+ look();addEventListener('pageshow',look);document.addEventListener('visibilitychange',look)}
