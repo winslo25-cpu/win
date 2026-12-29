@@ -106,7 +106,7 @@ const S=[...document.querySelectorAll('[data-stretch]')];let busy=false;
 const stretch=()=>{busy=false;const H=tall();for(const e of S){const r=e.getBoundingClientRect(),max=+e.dataset.stretch||130;if(r.bottom<-50||r.top>H+50)continue;const x=Math.max(0,Math.min(1,(H-r.top)/(H*(e.classList.contains('xl')?.72:.5)))),k=1-(1-x)**2;e.style.setProperty('--w',calm?max:(66+(max-66)*k).toFixed(1))}drift()};
 addEventListener('scroll',()=>{if(!busy){busy=true;requestAnimationFrame(stretch)}},{passive:true});addEventListener('resize',stretch);stretch();
 /* passes: the names jump to their place in the scroll */
-document.querySelectorAll('.steps button').forEach((b,i)=>b.addEventListener('click',()=>{const m=$('make');window.WIN?.pass?.(i);scrollTo({top:m.offsetTop+(m.offsetHeight-(window.WIN?.more?.()||0)-tall())*[.01,.374,.62,.89][i]+1,behavior:calm?'auto':'smooth'})}));
+document.querySelectorAll('.steps button').forEach((b,i)=>b.addEventListener('click',()=>{const m=$('make');window.WIN?.pass?.(i);window.SCENES&&!calm?SCENES.go(4+i):scrollTo({top:m.offsetTop+(m.offsetHeight-tall())*[.01,.374,.62,.89][i]+1,behavior:'auto'})}));
 /* motion: rows arrive one after another, links roll under a pointer */
 document.querySelectorAll('header nav>a,header .sub>a,.about-top nav a').forEach(a=>{const t=a.textContent;a.setAttribute('aria-label',t);a.innerHTML=`<span class="roll" aria-hidden="true"><span>${t}</span><span>${t}</span></span>`});
 if(0){const r=[...document.querySelectorAll('.kit>div')];r.forEach(e=>e.classList.add('wait2'));
@@ -156,9 +156,46 @@ document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href^="#"
  /* Contact in the menu goes straight to the request form */
  if(t.id==='contact'){$('ask-open').click();return}
  const y=()=>t.id==='top'?0:t.getBoundingClientRect().top+scrollY-(t.matches('section')?0:innerWidth>720?120:92),far=Math.abs(y()-scrollY)>innerHeight*2.2;
- if(t.id!=='top')window.WIN?.free?.();requestAnimationFrame(()=>requestAnimationFrame(()=>{const now=far||calm;scrollTo({top:y(),behavior:now?'instant':'smooth'});if(now&&!calm)document.querySelector('main').animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});
+ if(t.id!=='top')window.WIN?.free?.();window.SCENES?.stop();requestAnimationFrame(()=>requestAnimationFrame(()=>{const now=far||calm;scrollTo({top:y(),behavior:now?'instant':'smooth'});if(now&&!calm)document.querySelector('main').animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});
   /* pictures that load on the way can move the target a little */
   setTimeout(()=>{if(Math.abs(y()-scrollY)>3&&now)scrollTo({top:y(),behavior:'instant'})},350)}))});
+/* scenes: one swipe, one turn of the wheel or one key press is one scene, however hard it is */
+{const R=document.documentElement,m=$('make'),J_=$('jobs'),end=$('about'),NAMES=['WIN','Wonder','Information','Narrative','Form','Volume','Light','Material'];
+ const stops=()=>{const H=tall(),y=e=>Math.round(e.getBoundingClientRect().top+scrollY),j=y(J_),jh=J_.offsetHeight/3,k=y(m),L=m.offsetHeight-H;return[0,...[0,1,2].map(i=>j-H*.5+(i+.5)*jh),...[.1,.374,.62,.87].map(f=>k+L*f),y(end)].map(Math.round)};
+ const free=()=>calm||!R.classList.contains('is-3d')||R.classList.contains('menu')||R.classList.contains('gate')||!$('detail').hidden||!!document.querySelector('dialog[open]');
+ let id=0,goal=-1,at=0;const stop=()=>{cancelAnimationFrame(id);id=0;goal=-1};
+ const go=i=>{const S=stops();i=Math.max(0,Math.min(S.length-1,i));const a=scrollY,d=S[i]-a,t0=performance.now(),T=520;stop();goal=i;at=t0;
+  const f=n=>{const u=Math.max(0,Math.min(1,(n-t0)/T)),k=1-Math.pow(1-u,3);scrollTo({top:a+d*k,behavior:'instant'});if(u<1)id=requestAnimationFrame(f);else{id=0;goal=-1}};id=requestAnimationFrame(f)};
+ /* where the visitor stands: the scene on its way, or the nearest one behind or ahead */
+ const near=()=>{const S=stops();let b=0;S.forEach((v,i)=>{if(Math.abs(v-scrollY)<Math.abs(S[b]-scrollY))b=i});return b};
+ const step=d=>{const S=stops(),i=goal>=0?goal:near();let n=i+d;if(goal<0&&Math.abs(S[i]-scrollY)>tall()*.12&&(S[i]-scrollY)*d>0)n=i;go(n)};
+ const inside=d=>{const E=stops().at(-1);return d>0?scrollY<E-2:scrollY<=E+2};
+ /* wheel and trackpad: the first push turns the scene. What rolls on after it is the same gesture until it rests or is pushed again */
+ let last=0,peak=0,low=0,turned=0,tail=false,ran=false;const feel=v=>{if(v>=peak)peak=low=v;else low=Math.min(low,v)};
+ addEventListener('wheel',e=>{if(e.ctrlKey||e.defaultPrevented||free()||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const n=performance.now(),v=Math.abs(e.deltaY)*(e.deltaMode===1?32:e.deltaMode===2?600:1),d=Math.sign(e.deltaY),rest=n-last>180;last=n;
+  if(rest){tail=ran=false;peak=low=v}
+  const E=stops().at(-1);
+  if(!inside(d)&&!(d<0&&scrollY-v<E)){if(tail&&!rest){feel(v);if(n-turned>560&&v>low*2.2+12)tail=false;else if(n-turned<1500){e.preventDefault();return}}ran=true;return}
+  if(!inside(d)||ran){/* coming up from below: rest at About first */e.preventDefault();ran=false;if(goal<0&&!tail){go(stops().length-1);turned=n;tail=true;peak=low=v}return}
+  e.preventDefault();
+  if(tail){feel(v);const again=n-turned>560&&(v>low*2.2+12||n-turned>780&&v>=peak*.8&&v>=30);if(!again)return}
+  if(goal>=0&&n-turned<560)return;
+  step(d);turned=n;tail=true;peak=low=v},{passive:false});
+ /* a finger: the scene turns as soon as the direction is clear */
+ let x0=0,y0=0,used=false,own=false;
+ addEventListener('touchstart',e=>{own=e.touches.length===1&&!free();used=false;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ addEventListener('touchmove',e=>{if(!own||e.touches.length>1)return;const dx=e.touches[0].clientX-x0,dy=y0-e.touches[0].clientY,d=Math.sign(dy);if(!used&&(Math.abs(dx)>Math.abs(dy)||!d))return;
+  if(!used&&(!inside(d)||d<0&&scrollY<4)){own=false;return}if(!e.cancelable)return;e.preventDefault();if(!used&&Math.abs(dy)>18){used=true;if(goal>=0&&performance.now()-at<300)return;step(d)}},{passive:false});
+ /* keys */
+ addEventListener('keydown',e=>{if(free()||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select,[contenteditable]'))return;const d=e.key==='ArrowDown'||e.key==='PageDown'||e.key===' '&&!e.shiftKey&&!e.target.closest('button,a')?1:e.key==='ArrowUp'||e.key==='PageUp'||e.key===' '&&!e.target.closest('button,a')?-1:0;if(!d||!inside(d))return;e.preventDefault();if(goal>=0&&performance.now()-at<420)return;step(d)});
+ /* anything else that leaves the page between two scenes: it settles on the nearest */
+ let q=0;let held=false;addEventListener('touchstart',()=>{held=true},{passive:true});['touchend','touchcancel'].forEach(t=>addEventListener(t,()=>{held=false;set()},{passive:true}));
+ const set=()=>{clearTimeout(q);q=setTimeout(()=>{if(held||goal>=0||free())return;const S=stops(),i=near();if(scrollY<S.at(-1)-2&&Math.abs(S[i]-scrollY)>6)go(i)},220)};addEventListener('scroll',set,{passive:true});
+ /* where we are: eight short lines at the edge */
+ const nav=document.createElement('div');nav.id='scenes';nav.setAttribute('role','group');nav.setAttribute('aria-label','장면');nav.innerHTML=NAMES.map((n,i)=>`<button type="button" lang="en" aria-label="${n}"><i></i></button>`).join('');document.querySelector('main').append(nav);
+ [...nav.children].forEach((b,i)=>b.addEventListener('click',()=>{if(i>3)window.WIN?.pass?.(i-4);go(i)}));let was=-2;
+ const mark=()=>{const S=stops(),E=S.at(-1),i=scrollY>=E-tall()*.5?-1:Math.min(7,goal>=0?goal:near());if(i===was)return;was=i;nav.classList.toggle('on',i>=0);[...nav.children].forEach((b,k)=>{b.classList.toggle('now',k===i);b.setAttribute('aria-current',k===i?'step':'false')})};addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);mark();
+ window.SCENES={go,stop,stops}}
 /* the four passes fade before they slide over the letters */
 {const m=$('make'),p=m.querySelector('.pin');const f=()=>{const r=m.getBoundingClientRect(),H=tall(),d3=document.documentElement.classList.contains('is-3d'),o=d3?Math.max(0,Math.min(1,1-((H-r.bottom)/H-(innerWidth<=720?.06:0))/(innerWidth<=720?.2:.14),1.25-(innerWidth<=720?Math.max(0,r.top):0)/(H*.34))):1;p.style.opacity=d3?o:'';p.classList.toggle('here',o>0)};addEventListener('scroll',f,{passive:true});addEventListener('resize',f);f()}
 const D=$('detail'),P=$('page');let back=null;
