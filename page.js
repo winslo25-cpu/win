@@ -180,8 +180,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href^="#"
   /* pictures that load on the way can move the target a little */
   setTimeout(()=>{if(Math.abs(y()-scrollY)>3&&now)scrollTo({top:y(),behavior:'instant'})},350)}))});
 /* scenes: one swipe, one turn of the wheel or one key press is one scene, however hard it is */
-{const R=document.documentElement,m=$('make'),J_=$('jobs'),end=$('about'),NAMES=['WIN','Wonder','Information','Narrative','Form','Volume','Light','Material'];
- const stops=()=>{const H=tall(),y=e=>Math.round(e.getBoundingClientRect().top+scrollY),j=y(J_),jh=J_.offsetHeight/3,k=y(m),L=m.offsetHeight-H;return[0,...[0,1,2].map(i=>j-H*.5+(i+.5)*jh),...[.1,.374,.62,.87].map(f=>k+L*f),y(end)].map(Math.round)};
+{const R=document.documentElement,m=$('make'),J_=$('jobs'),end=$('open'),NAMES=['WIN','Wonder','Information','Narrative','Form','Volume','Light','Material'];
+ const stops=()=>{const H=tall(),y=e=>Math.round(e.getBoundingClientRect().top+scrollY),j=y(J_),jh=J_.offsetHeight/3,k=y(m),L=m.offsetHeight-H;return[0,...[0,1,2].map(i=>j-H*.5+(i+.5)*jh),...[.1,.374,.62,.87].map(f=>k+L*f),y(end)+H*.86].map(Math.round)};
  const free=()=>calm||!R.classList.contains('is-3d')||R.classList.contains('menu')||R.classList.contains('gate')||!$('detail').hidden||!!document.querySelector('dialog[open]');
  let id=0,goal=-1,at=0;const stop=()=>{cancelAnimationFrame(id);id=0;goal=-1};
  const go=i=>{const S=stops();i=Math.max(0,Math.min(S.length-1,i));const a=scrollY,d=S[i]-a,t0=performance.now(),T=520;stop();goal=i;at=t0;
@@ -196,7 +196,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href^="#"
   if(rest){tail=ran=false;peak=low=v}
   const E=stops().at(-1);
   if(!inside(d)&&!(d<0&&scrollY-v<E)){if(tail&&!rest){feel(v);if(n-turned>560&&v>low*2.2+12)tail=false;else if(n-turned<1500){e.preventDefault();return}}ran=true;return}
-  if(!inside(d)||ran){/* coming up from below: rest at About first */e.preventDefault();ran=false;if(goal<0&&!tail){go(stops().length-1);turned=n;tail=true;peak=low=v}return}
+  if(!inside(d)||ran){/* coming up from below: rest at the first picture */e.preventDefault();ran=false;if(goal<0&&!tail){go(stops().length-1);turned=n;tail=true;peak=low=v}return}
   e.preventDefault();
   if(tail){feel(v);const again=n-turned>560&&(v>low*2.2+12||n-turned>780&&v>=peak*.8&&v>=30);if(!again)return}
   if(goal>=0&&n-turned<560)return;

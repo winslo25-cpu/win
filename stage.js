@@ -254,6 +254,8 @@ function draw(dt,snap){var q=forced?forced.q:read();if(q.mode==='hide')q={mode:'
  root.style.setProperty('--first',q.mode==='open'?ss(.86,1,q.k):0);root.classList.toggle('at-first',q.mode==='open'&&q.k>.9);
  var ji=q.mode==='job'?q.i:-1;if(ji!==cur.job){cur.job=ji;[].forEach.call(document.querySelectorAll('.job'),function(e,i){e.classList.toggle('in',i===ji)})}
  root.classList.toggle('waits',ji>=0);
+ /* the words of the passes come back only once the letters have drawn together again */
+ root.classList.toggle('swell',K>.1);
  var st=q.mode==='make'?Math.min(3,Math.round(q.pass)):-1;if(st>=0&&st!==cur.st){cur.st=st;[].forEach.call(document.querySelectorAll('.steps li'),function(e,i){e.classList.toggle('on',i===st);e.querySelector('button').setAttribute('aria-current',i===st?'step':'false')})}}
 function past(){var ab=about.getBoundingClientRect();root.classList.toggle('past',work.getBoundingClientRect().top<=60||ab.top<=60&&ab.bottom>60);
  /* a jump over the first scenes must not leave their words behind */
