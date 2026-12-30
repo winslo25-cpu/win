@@ -188,14 +188,20 @@ function aim(q){var as=W/H,por=W<=720,full=Math.max(por?1:1.1,.67*as/1.05),t={zo
  if(q.mode==='job'){/* the letter stands at the left edge and the page sets the rest of its word beside it */
   var j=JOB[q.i],u=por?Math.min(H,W*.82):Math.min(H,W*.62),pad=PAD+(por?W*.024:0);t.zoom=.83*W/u;t.pan=j.x/4.55-((pad+j.k*u/2)*2/W-1)*t.zoom;t.lift=por?up(.33):.28*H/W;t.who=j.who;t.m=j.m;t.melt=j.melt}
  if(q.mode==='make'){t.zoom=full*(por?1:1.38);t.lift=por?up(.32):.15;t.m=CLEAR;t.melt=.3;
-  /* short windows: the word stands between the header and the title, smaller if it has to be */
-  if(!por){var T=make.querySelector('h2').offsetTop-22,h=.4*W/t.zoom,y=H/2-t.lift*W/2;if(y+h/2>T){if(h>T-66){h=Math.max(H*.2,T-66);t.zoom=.4*W/h}t.lift=(H/2-(T-h/2))*2/W}}}
+  /* desktop: the word and its text are one group, set a little above the middle of what the header leaves.
+     On short windows the word gives way */
+  if(!por){var h2=make.querySelector('h2'),pin=h2.parentNode,tr=pin.querySelector('.trio'),tx=tr.offsetTop+tr.offsetHeight-h2.offsetTop,gap=Math.max(26,Math.min(60,H*.05)),room=H-76-34,h=.39*W/t.zoom;
+   if(h+gap+tx>room){h=Math.max(H*.2,room-gap-tx);t.zoom=.39*W/h}
+   var y0=76+Math.max(0,room-h-gap-tx)*.42,pt=Math.round(y0+h+gap)+'px';t.lift=(H/2-(y0+h/2))*2/W;if(pin.style.paddingTop!==pt)pin.style.paddingTop=pt}
+  else if(make.firstElementChild.style.paddingTop)make.firstElementChild.style.paddingTop=''}
  if(q.mode==='open'){t.m=CLEAR;t.melt=.3}
- if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():Math.max(-.7,(H/2-contact.getBoundingClientRect().bottom+W*.15)*2/W);t.pan=por?0:-.5*t.zoom;/* the same clear glass and light the last pass ends on */t.m=CLEAR;t.melt=.3}
+ if(q.mode==='contact'){if(mode!=='contact')S.air=0;t.zoom=full*(por?1.1:2.05);t.lift=por?above():beside();t.pan=por?0:-.5*t.zoom;/* the same clear glass and light the last pass ends on */t.m=CLEAR;t.melt=.3}
  return t}
 var cur={},beat=0,rush=0,oldY=scrollY;
 /* phones: the word stands above the first line of the contact and travels with it, so the two never meet */
 var title=document.getElementById('does')||contact.querySelector('h2');
+/* desktop: it stands level with the words beside it */
+function beside(){var r=contact.firstElementChild.getBoundingClientRect();return Math.max(-1.2,(H/2-(r.top+r.bottom)/2)*2/W)}
 function above(){var y=title.getBoundingClientRect().top;return (H/2-(y-W*.19-46))*2/W}
 /* the opening: Hello comes up whole, in one move. Its o then runs back over the word and out again,
    and Studio is drawn out from behind it. The word comes a little closer and dissolves
